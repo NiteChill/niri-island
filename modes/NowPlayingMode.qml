@@ -51,8 +51,8 @@ IslandMode {
         width: mode.coverSize
         height: mode.coverSize
         iconSize: mode.coverSize * mode.layout.noteScale
-        // concentric with the notch's corner around it
-        radius: Config.inner(Config.corner(Config.attached ? "attached" : "island", mode.layout.height), mode.layout.coverInset, mode.coverSize)
+        // a rounded square like Apple's compact cover (concentric with the pill made it a circle)
+        radius: Config.corner("small", mode.coverSize)
         scale: mode.coverPop
     }
     MediaBars {

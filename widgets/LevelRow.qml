@@ -18,6 +18,12 @@ Item {
     property bool showValue: true
     property real valueSize: Config.activity.titleSize
     property color valueColor: palette.windowText
+    // the bar: its thickness (0 = slider.height) and, > 0, the dashes it's drawn as (the island's HUD)
+    property real barHeight: 0
+    property int segments: 0
+    property real segmentGap: 0
+    property real segmentRadius: -1
+    property real trackOpacity: Config.slider.trackOpacity
 
     readonly property bool isVolume: kind === "volume"
     readonly property var cfg: isVolume ? Config.volume : Config.brightness
@@ -91,6 +97,11 @@ Item {
         maximum: row.maximum
         step: row.cfg.step
         dimmed: row.muted
+        height: row.barHeight > 0 ? row.barHeight : implicitHeight
+        segments: row.segments
+        segmentGap: row.segmentGap
+        segmentRadius: row.segmentRadius
+        trackOpacity: row.trackOpacity
         onMoved: v => {
             if (row.isVolume)
                 Sys.setVolume(v);

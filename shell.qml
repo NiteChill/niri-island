@@ -19,8 +19,9 @@ import "services"
 //    under the clock's calendar
 //  - the dropdowns' card (surfaces/Dropdown.qml), under the bar item it was opened from
 //  - the notch (island/Island.qml + modes/AllModes.qml): what happens now (volume, alerts, the music) and
-//    what it holds (the shelf: drop files on it); a click opens the player or the shelf. The launcher
-//    lives in it too (one pill: the field, then the apps or the results)
+//    what it holds (the shelf: drop files on it); a click opens the player or the shelf. The launcher's
+//    card of apps and results hangs under it (underNotch); a second live activity sits in a bubble beside
+//    it (surfaces/IslandBubble.qml)
 // Activity says what is open and what the notch shows; `qs ipc call island toggle <name>` opens anything.
 ShellRoot {
     id: root
@@ -132,6 +133,15 @@ ShellRoot {
             Region {
                 item: revealEdge
             }
+            Region {
+                item: underArea
+            }
+            Region {
+                item: bubbleArea
+            }
+            Region {
+                item: ccArea
+            }
         }
         // click outside to close (island.clickOutsideCloses), on this screen: while something is open the
         // whole window takes the pointer, and a press that lands on nothing drawn closes it. Declared first,
@@ -147,7 +157,7 @@ ShellRoot {
             acceptedButtons: Qt.AllButtons
             // (x, y) in this item lands on nothing drawn
             function missesAll(x, y) {
-                for (const it of [barArea, dropArea, bridgeArea, tabsArea, stackArea, dropHold, island])
+                for (const it of [barArea, dropArea, bridgeArea, ccArea, tabsArea, stackArea, dropHold, underArea, bubbleArea, island])
                     if (it.width > 0 && it.contains(it.mapFromItem(outside, x, y)))
                         return false;
                 return true;
@@ -160,9 +170,18 @@ ShellRoot {
         // frosted glass (panel.blur): niri blurs behind every frosted surface shown (the dropdown card, the
         // notification cards and chips: Glass.rects, from each widgets/Frost), one Region each
         // (ext-background-effect; niri 26.04+). Their corners are plain arcs: the surfaces' smoothed ones
-        // cover them
+        // cover them.
+        // The region itself is one pixel in the middle of the notch (solid black: nothing shows there), so
+        // what niri gets is never empty: Quickshell sends an empty region as NULL ("no blur"), and niri 26.04
+        // left the last blur on screen after it until something behind redrew (2026-11-30, the user: "the
+        // blur stays" over a still YouTube page; the shell had sent NULL and kept committing frames, checked
+        // with WAYLAND_DEBUG). A region that only changes is redrawn right (the card morphing never trails).
         BackgroundEffect.blurRegion: Region {
             id: frostRegion
+            x: island.x + island.width / 2
+            y: island.y + island.height / 2
+            width: 1
+            height: 1
         }
         Instantiator {
             id: frostRegions
@@ -217,6 +236,14 @@ ShellRoot {
             width: dropArea.width
             height: dropArea.height > 0 && bar.visible ? Math.max(0, dropArea.y - Config.bar.height) : 0
         }
+        // quick settings' pieces (ControlCenter), from the bar's bottom down
+        Item {
+            id: ccArea
+            x: controlCenter.inputRect.x
+            y: controlCenter.y + controlCenter.inputRect.y
+            width: controlCenter.inputRect.width
+            height: controlCenter.inputRect.height
+        }
         Item {
             id: tabsArea
             x: tabs.x
@@ -251,16 +278,20 @@ ShellRoot {
             id: bar
             width: parent.width
             window: topBar
-            card: dropArea.width > 0 ? Qt.rect(dropArea.x, dropArea.y, dropArea.width, dropArea.height) : Qt.rect(0, 0, 0, 0)
+            card: dropArea.width > 0 ? Qt.rect(dropArea.x, dropArea.y, dropArea.width, dropArea.height) : ccArea.width > 0 ? Qt.rect(ccArea.x, ccArea.y, ccArea.width, ccArea.height) : Qt.rect(0, 0, 0, 0)
             notch: Qt.rect(island.x, island.y, island.width, island.height)
             onEmptyClicked: root.open("idle", false)
         }
 
-        // the banners at the top right, under the bar, like macOS (the center hangs under the calendar)
+        // the banners under the notch (notifications.position "center", Apple's Mac island) or at the top
+        // right, under the bar (the center hangs under the calendar either way)
         NotificationStack {
             id: stack
-            x: topBar.width - Config.notifications.margin - width
+            x: fromIsland ? (topBar.width - width) / 2 : topBar.width - Config.notifications.margin - width
             y: Config.bar.height + Config.notifications.gapBelow
+            source: Qt.point(island.x + island.width / 2, island.y + island.height / 2)
+            // the clock's middle: the center's pieces pop out of it
+            iconPoint: Qt.point(bar.anchorFor("calendar"), Config.bar.height / 2)
             onHoldKeyboard: root.holdKeyboard()
             under: Activity.center && dropArea.width > 0 ? Qt.rect(dropArea.x, dropArea.y, dropArea.width, dropArea.height) : Qt.rect(0, 0, 0, 0)
             windowHeight: topBar.height
@@ -275,6 +306,17 @@ ShellRoot {
             screenHeight: topBar.height
             keyboardOpened: root.keyboardOpened
             extraModes: island.modeList
+            onRequestState: name => root.open(name, root.keyHeld)
+            onHoldKeyboard: root.holdKeyboard()
+        }
+        // quick settings: no card, its pieces pop out of the bar's icon (surfaces/ControlCenter.qml)
+        ControlCenter {
+            id: controlCenter
+            y: Config.bar.height + Config.panel.gap
+            width: parent.width
+            bar: bar
+            screenWidth: topBar.width
+            keyboardOpened: root.keyboardOpened
             onRequestState: name => root.open(name, root.keyHeld)
             onHoldKeyboard: root.holdKeyboard()
         }
@@ -331,6 +373,38 @@ ShellRoot {
             y: island.y + island.height + Config.island.tabs.gap
         }
 
+        // under the notch, at its bottom centre: where a notch mode hangs a surface of its own (the launcher's
+        // pill of apps and results, Island.below); `area` (set by the mode, in this item's coordinates) is
+        // the part that takes the pointer
+        Item {
+            id: underNotch
+            property rect area: Qt.rect(0, 0, 0, 0)
+            x: island.x + island.width / 2
+            y: island.y + island.height
+        }
+        Item {
+            id: underArea
+            x: underNotch.x + underNotch.area.x
+            y: underNotch.y + underNotch.area.y
+            width: underNotch.area.width
+            height: underNotch.area.height
+        }
+
+        // the second live activity, in a bubble budding off the notch's right end (Activity.bubble). Before
+        // the Island: born behind it
+        IslandBubble {
+            id: bubble
+            anchors.fill: parent
+            island: island
+        }
+        Item {
+            id: bubbleArea
+            x: bubble.area.x
+            y: bubble.area.y
+            width: bubble.area.width
+            height: bubble.area.height
+        }
+
         // hovering pauses the timer of what's shown
         Binding {
             target: Activity
@@ -352,7 +426,8 @@ ShellRoot {
             screenHeight: topBar.height
             anchors.horizontalCenter: parent.horizontalCenter
             // the launcher (one of the notch's panels) lists the dropdowns too
-            extraModes: dropdown.surface.modeList
+            extraModes: dropdown.surface.modeList.concat(controlCenter.surface.modeList)
+            below: underNotch
 
             // a key press that switches modes calls holdKeyboard() first, so keyHeld says "from the keyboard"
             onRequestState: name => root.open(name, root.keyHeld)

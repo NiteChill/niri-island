@@ -6,12 +6,15 @@ import "../services"
 import "../island"
 import "../widgets"
 
-// Battery dropdown (under the bar's battery), calm like the macOS menu:
+// Battery dropdown (under the bar's battery), laid out like macOS Tahoe's battery menu (measured on Apple's
+// support screenshot, 2026-11-30):
 //  - "Battery" and the percentage on top; under it in grey, "Full in 1h 20m" while charging, "3h 10m left"
 //    on battery, "Fully charged" once full (each its own minute-rounded number, Sys.batteryTimeToFull /
-//    ToEmpty)
-//  - "Power mode": the three modes as rows (icon, name, a blue check on the one in use); a click (or Up /
-//    Down + Enter / Space) switches. The highlight springs to the row under the pointer or the keyboard's.
+//    ToEmpty); a separator
+//  - "Energy Mode" (battery.modesTitle, bold grey): the three modes as rows in Apple's order (balanced
+//    first), each with a round badge (RowBadge, filled blue for the one in use); a click (or Up / Down +
+//    Enter / Space) switches. The highlight springs to the row under the pointer or the keyboard's
+//  - a separator, then "Battery Settings…" (battery.settingsText: the Settings app's power page)
 IslandMode {
     id: mode
 
@@ -20,7 +23,7 @@ IslandMode {
     launcher: Config.battery.launcher
 
     // the power modes, in Sys.battery.profile's names, in the order shown
-    readonly property var profiles: ["powerSaver", "balanced", "performance"]
+    readonly property var profiles: ["balanced", "powerSaver", "performance"]
     function profileText(p) {
         return p === "powerSaver" ? Config.quickSettings.power.saverText : p === "performance" ? Config.quickSettings.power.performanceText : Config.quickSettings.power.balancedText;
     }
@@ -68,7 +71,8 @@ IslandMode {
     }
 
     implicitWidth: Config.panel.width
-    implicitHeight: 2 * Config.panel.padding + Config.panel.header.height + (estimateText !== "" ? layout.estimateHeight : 0) + Config.panel.listGap + rowsLook.headerHeight + profiles.length * rowsLook.rowHeight
+    readonly property real separatorHeight: Config.panel.menu.separatorHeight
+    implicitHeight: 2 * Config.panel.padding + Config.panel.header.height + (estimateText !== "" ? layout.estimateHeight : 0) + separatorHeight + rowsLook.headerHeight + profiles.length * rowsLook.rowHeight + separatorHeight + rowsLook.rowHeight
 
     Item {
         id: content
@@ -100,13 +104,18 @@ IslandMode {
             text: mode.estimateText
         }
 
+        MenuSeparator {
+            id: topSeparator
+            y: header.height + (mode.estimateText !== "" ? mode.layout.estimateHeight : 0)
+        }
         StyledText {
             id: modesTitle
-            y: header.height + (mode.estimateText !== "" ? mode.layout.estimateHeight : 0) + Config.panel.listGap
+            y: topSeparator.y + topSeparator.height
             x: mode.rowsLook.rowPadding
             height: mode.rowsLook.headerHeight
             verticalAlignment: Text.AlignVCenter
-            font.pixelSize: Config.activity.captionSize
+            font.pixelSize: mode.rowsLook.sectionSize
+            font.weight: mode.rowsLook.sectionWeight
             color: palette.placeholderText
             text: mode.layout.modesTitle
         }
@@ -143,36 +152,33 @@ IslandMode {
                     y: index * mode.rowsLook.rowHeight
                     width: rows.width
                     height: mode.rowsLook.rowHeight
-                    Icon {
+                    RowBadge {
                         id: rowIcon
                         x: mode.rowsLook.rowPadding
                         anchors.verticalCenter: parent.verticalCenter
-                        width: mode.rowsLook.iconSize
-                        height: mode.rowsLook.iconSize
-                        name: mode.profileIcon(row.modelData)
-                        color: row.current ? (row.modelData === "powerSaver" ? Config.theme.powerSaver : row.modelData === "performance" ? Config.colors.performance : Config.colors.accent) : palette.windowText
+                        icon: mode.profileIcon(row.modelData)
+                        on: row.current
                     }
                     StyledText {
                         anchors.left: rowIcon.right
-                        anchors.leftMargin: mode.rowsLook.rowPadding
+                        anchors.leftMargin: mode.rowsLook.badgeGap
                         anchors.verticalCenter: parent.verticalCenter
                         text: mode.profileText(row.modelData)
-                    }
-                    Icon {
-                        visible: row.current
-                        anchors.right: parent.right
-                        anchors.rightMargin: mode.rowsLook.rowPadding
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: mode.rowsLook.checkSize
-                        height: mode.rowsLook.checkSize
-                        name: mode.rowsLook.checkIcon
-                        color: Config.colors.accent
                     }
                     TapHandler {
                         onTapped: mode.pick(row.index)
                     }
                 }
             }
+        }
+        MenuSeparator {
+            id: bottomSeparator
+            anchors.top: rows.bottom
+        }
+        SettingsRow {
+            anchors.top: bottomSeparator.bottom
+            text: mode.layout.settingsText
+            command: mode.layout.settingsCommand
         }
     }
 }

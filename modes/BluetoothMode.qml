@@ -176,7 +176,8 @@ IslandMode {
 
     // ---- size ----
     implicitWidth: Config.panel.width
-    implicitHeight: 2 * Config.panel.padding + Config.panel.header.height + (listShown ? Config.panel.listGap + viewHeight : 0)
+    // + a separator and "Bluetooth Settings…" at the bottom, like macOS's menu
+    implicitHeight: 2 * Config.panel.padding + Config.panel.header.height + (listShown ? Config.panel.listGap + viewHeight : 0) + Config.panel.menu.separatorHeight + rowsLook.rowHeight
 
     // fixed-size content box, pinned to the top so nothing slides while the island grows
     Item {
@@ -244,24 +245,23 @@ IslandMode {
                 required property string busy
                 required property bool failed
                 required property int battery
-                readonly property color tint: connected ? Config.colors.accent : palette.windowText
+                readonly property color tint: palette.windowText
                 readonly property string status: busy === "pairing" ? mode.layout.pairingText : busy === "connecting" ? mode.layout.connectingText : busy === "disconnecting" ? mode.layout.disconnectingText : failed ? mode.layout.failedText : battery >= 0 ? mode.layout.batteryFormat.arg(battery) : ""
 
                 width: list.width
                 height: mode.rowsLook.rowHeight
 
-                Icon {
+                // the device's kind in a round badge (macOS Tahoe), filled blue while connected
+                RowBadge {
                     id: kindIcon
                     x: mode.rowsLook.rowPadding
                     anchors.verticalCenter: parent.verticalCenter
-                    width: mode.rowsLook.iconSize
-                    height: mode.rowsLook.iconSize
-                    name: mode.layout.deviceIcons[row.kind] || mode.layout.deviceIcons.other
-                    color: row.tint
+                    icon: mode.layout.deviceIcons[row.kind] || mode.layout.deviceIcons.other
+                    on: row.connected
                 }
                 StyledText {
                     anchors.left: kindIcon.right
-                    anchors.leftMargin: mode.rowsLook.rowPadding
+                    anchors.leftMargin: mode.rowsLook.badgeGap
                     anchors.right: trailing.left
                     anchors.rightMargin: mode.rowsLook.rowPadding
                     anchors.verticalCenter: parent.verticalCenter
@@ -286,7 +286,7 @@ IslandMode {
                     }
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: row.connected
+                        visible: row.connected && mode.rowsLook.showCheck
                         width: mode.rowsLook.checkSize
                         height: mode.rowsLook.checkSize
                         name: mode.rowsLook.checkIcon
@@ -301,6 +301,17 @@ IslandMode {
                     onTapped: mode.activate(row.index)
                 }
             }
+        }
+
+        // the bottom: a separator, then "Bluetooth Settings…" (the Settings app's page), like macOS's menu
+        SettingsRow {
+            id: settingsRow
+            anchors.bottom: parent.bottom
+            text: mode.layout.settingsText
+            command: mode.layout.settingsCommand
+        }
+        MenuSeparator {
+            anchors.bottom: settingsRow.top
         }
     }
 }

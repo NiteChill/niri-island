@@ -76,6 +76,8 @@ Singleton {
     readonly property var volume: data.volume
     readonly property var brightness: data.brightness
     readonly property var microphone: data.microphone
+    readonly property var micInUse: data.micInUse
+    readonly property var glass: data.glass
     readonly property var message: data.message
     readonly property var lowBattery: data.lowBattery
     readonly property var charging: data.charging
@@ -235,6 +237,48 @@ Singleton {
 
     // a frosted surface's color (panel.blur: the dropdowns, the notification cards and chips): see-through
     // over niri's blur (widgets/Frost), panel.blur.opacity; opaque with the blur off
+    // A smooth curve through points (xs rising), sampled at n evenly spaced x from xs[0] to the last:
+    // [[x, y], ...]. Monotone cubic (Fritsch-Carlson): it never overshoots between two points, and its slope
+    // has no corners. A gradient drawn through the points themselves (straight between them) shows a faint
+    // line at every point, where the slope jumps (Mach bands: the Spotlight field, 2026-12-01).
+    function smoothCurve(xs, ys, n) {
+        const k = xs.length;
+        if (k < 2)
+            return [[0, ys[0] || 0], [1, ys[0] || 0]];
+        const d = [], m = [];
+        for (let i = 0; i < k - 1; i++)
+            d.push((ys[i + 1] - ys[i]) / Math.max(1e-6, xs[i + 1] - xs[i]));
+        m.push(d[0]);
+        for (let i = 1; i < k - 1; i++)
+            m.push(d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
+        m.push(d[k - 2]);
+        for (let i = 0; i < k - 1; i++) {
+            if (d[i] === 0) {
+                m[i] = 0;
+                m[i + 1] = 0;
+                continue;
+            }
+            const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b;
+            if (h > 9) {
+                const t = 3 / Math.sqrt(h);
+                m[i] = t * a * d[i];
+                m[i + 1] = t * b * d[i];
+            }
+        }
+        const out = [];
+        for (let j = 0; j < n; j++) {
+            const x = xs[0] + (xs[k - 1] - xs[0]) * j / (n - 1);
+            let i = 0;
+            while (i < k - 2 && x > xs[i + 1])
+                i++;
+            const hgt = xs[i + 1] - xs[i], t = Math.max(0, Math.min(1, (x - xs[i]) / Math.max(1e-6, hgt)));
+            const t2 = t * t, t3 = t2 * t;
+            const y = (2 * t3 - 3 * t2 + 1) * ys[i] + (t3 - 2 * t2 + t) * hgt * m[i] + (-2 * t3 + 3 * t2) * ys[i + 1] + (t3 - t2) * hgt * m[i + 1];
+            out.push([x, y]);
+        }
+        return out;
+    }
+
     function frosted(color) {
         return panel.blur.enabled ? Qt.alpha(color, panel.blur.opacity) : color;
     }
@@ -302,12 +346,14 @@ Singleton {
     }
     // SVG path of a w x h rectangle with smoothed corners of radius r (smoothing s, as island.cornerSmoothing):
     // the island's outline, the media covers
-    function roundedRectPath(w, h, r, s) {
+    // (x0, y0: where its top-left sits, 0 0 by default: the glass rim draws an inset copy inside it)
+    function roundedRectPath(w, h, r, s, x0, y0) {
         if (w <= 0 || h <= 0)
             return "";
+        const ox = x0 || 0, oy = y0 || 0;
         const q = cornerParams(r, s, Math.min(w, h) / 2);
         const n = v => v.toFixed(2);
-        return "M " + n(q.p) + " 0 H " + n(w - q.p) + cornerSvg(q, 0) + " V " + n(h - q.p) + cornerSvg(q, 1) + " H " + n(q.p) + cornerSvg(q, 2) + " V " + n(q.p) + cornerSvg(q, 3) + " Z";
+        return "M " + n(ox + q.p) + " " + n(oy) + " H " + n(ox + w - q.p) + cornerSvg(q, 0) + " V " + n(oy + h - q.p) + cornerSvg(q, 1) + " H " + n(ox + q.p) + cornerSvg(q, 2) + " V " + n(oy + q.p) + cornerSvg(q, 3) + " Z";
     }
     // the length of roundedRectPath's outline (the drop zone fits its dashes to it, so the pattern closes
     // without a seam): the straight edges, the arcs, and each corner's two curves (measured in steps)

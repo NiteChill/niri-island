@@ -67,48 +67,48 @@
             {
               "key": "font.family",
               "label": "Font",
-              "description": "The font used for all text. Allo ships with the shell (see Bundled font), so it looks the same without installing it.",
+              "description": "The font used for all text. Inter ships with the shell (see Bundled font), so it looks the same without installing it: the free font closest to Apple's San Francisco (SF Pro can't be used outside Apple's systems, its licence). \"Allo Variable\" (also bundled) was the default before 2026-11-30.",
               "type": "font",
-              "default": "Allo Variable"
+              "default": "Inter Variable"
             },
             {
               "key": "font.bundled",
               "label": "Bundled font file",
               "description": "A font file in the island's assets/fonts folder, loaded when the island starts so the text looks the same on every computer. Empty = only installed fonts.",
               "type": "fontFile",
-              "default": "AlloVariable.ttf",
+              "default": "InterVariable.ttf",
               "advanced": true
             },
             {
               "key": "font.size",
               "label": "Text size",
-              "description": "Default text size. Titles and labels that need to stand out set their own size.",
+              "description": "Default text size. Titles and labels that need to stand out set their own size. 13, like macOS's menu bar and menus.",
               "type": "integer",
               "min": 8,
               "max": 32,
               "step": 1,
               "unit": "px",
-              "default": 14
+              "default": 13
             },
             {
               "key": "font.weight",
               "label": "Text weight",
-              "description": "Thickness of the text, from thin (100) to black (900). 400 is regular, 600 semibold.",
+              "description": "Thickness of the text, from thin (100) to black (900). 400 is regular (macOS's menu bar and menus), 600 semibold.",
               "type": "integer",
               "min": 100,
               "max": 900,
               "step": 100,
-              "default": 600
+              "default": 400
             },
             {
               "key": "font.roundness",
               "label": "Text roundness",
-              "description": "How rounded the letters' ends are, from sharp (0) to fully round (100). Allo's own setting; a font without it ignores this.",
+              "description": "How rounded the letters' ends are, from sharp (0) to fully round (100). Allo's own setting (font.family \"Allo Variable\"); Inter, the default, doesn't have it.",
               "type": "integer",
               "min": 0,
               "max": 100,
               "step": 1,
-              "default": 15
+              "default": 0
             },
             {
               "key": "font.opticalSize",
@@ -120,13 +120,13 @@
             {
               "key": "font.opticalMin",
               "label": "Smallest optical size",
-              "description": "Text smaller than this uses the cut drawn for this size.",
+              "description": "Text smaller than this uses the cut drawn for this size (Inter's smallest: 14).",
               "type": "number",
               "min": 1,
               "max": 100,
               "step": 1,
               "unit": "px",
-              "default": 9,
+              "default": 14,
               "advanced": true
             },
             {
@@ -248,13 +248,13 @@
             {
               "key": "corners.island",
               "label": "Notch (pill style)",
-              "description": "The pill-style notch's corners (island.style \"pill\"); at rest it's a pill anyway (at most half its height). Also the search's second pill.",
+              "description": "Corner of the floating notch (island.style \"pill\"), never more than half its height: at rest and in one-line pop-ups it's a full pill, opened it has these corners. Apple's Mac island: 28.",
               "type": "integer",
               "min": 0,
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 32
+              "default": 28
             },
             {
               "key": "corners.attached",
@@ -315,24 +315,35 @@
             {
               "key": "corners.row",
               "label": "List highlights",
-              "description": "The highlight behind a selected row.",
+              "description": "The highlight behind a selected row. 12 since 2026-11-30: Apple's Spotlight row highlight.",
               "type": "integer",
               "min": 0,
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 8
+              "default": 12
             },
             {
               "key": "corners.menu",
               "label": "Dropdowns and cards",
-              "description": "The dropdowns and the notification cards.",
+              "description": "Corner of the notification cards and the search results' card, never more than half their height: the notch's (corners.island), 28, since 2026-11-30 (the user: \"follow the same border radius for all elements\"). The menus under the bar have their own, Apple's 14 (corners.dropdown).",
               "type": "integer",
               "min": 0,
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 18
+              "default": 28
+            },
+            {
+              "key": "corners.dropdown",
+              "label": "Dropdown menus",
+              "description": "Corner of the menus under the bar (Wi-Fi, battery, Bluetooth, the logo's and the app's menus, quick settings' card): macOS Tahoe's menus, measured on Apple's battery menu: 14. Their highlighted rows are concentric with it.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 14
             },
             {
               "key": "corners.tile",
@@ -469,6 +480,81 @@
               "default": "#000000"
             }
           ]
+        },
+        {
+          "title": "Glass edge",
+          "settings": [
+            {
+              "key": "glass.rim.width",
+              "label": "Edge width",
+              "description": "How thick the light edge of every frosted surface is (the menus, Control Center's pieces, the search field and its card, the notification cards and chips), like Apple's Liquid Glass: a hairline brighter along the top and bottom edges. 0 = none: the surfaces get their flat hairline instead (panel.edgeWidth, notifications.edgeWidth).",
+              "type": "number",
+              "min": 0,
+              "max": 4,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "glass.rim.topColor",
+              "label": "Edge light color",
+              "description": "The color of the light caught along the glass's top and bottom edges.",
+              "type": "color",
+              "default": "#ffffff"
+            },
+            {
+              "key": "glass.rim.top",
+              "label": "Top edge brightness",
+              "description": "How bright the glass's top edge is (measured on Apple's Spotlight card: a clear light line).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.01,
+              "unit": "×",
+              "default": 0.22
+            },
+            {
+              "key": "glass.rim.bottom",
+              "label": "Bottom edge brightness",
+              "description": "How bright the glass's bottom edge is (Apple's Spotlight field: a light line along its bottom).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.01,
+              "unit": "×",
+              "default": 0.16
+            },
+            {
+              "key": "glass.rim.sideColor",
+              "label": "Side edge color",
+              "description": "The color of the glass's sides: Apple's are a faint dark hairline.",
+              "type": "color",
+              "default": "#000000"
+            },
+            {
+              "key": "glass.rim.side",
+              "label": "Side edge darkness",
+              "description": "How visible the glass's sides are.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.01,
+              "unit": "×",
+              "default": 0.22
+            },
+            {
+              "key": "glass.rim.edgeReach",
+              "label": "Light reach",
+              "description": "How far down from the top (and up from the bottom) the edge light fades into the sides' color, as a share of the height.",
+              "type": "number",
+              "min": 0.01,
+              "max": 0.5,
+              "step": 0.01,
+              "unit": "×",
+              "default": 0.25,
+              "advanced": true
+            }
+          ]
         }
       ]
     },
@@ -515,13 +601,13 @@
             {
               "key": "bar.hideDuration",
               "label": "Hiding speed",
-              "description": "How long the bar takes to slide away or come back.",
+              "description": "How long the bar takes to slide up through the screen's top edge (over a fullscreen window) or come back down. It slides at full opacity, like the macOS menu bar; only its shade fades.",
               "type": "integer",
               "min": 0,
               "max": 1000,
               "step": 10,
               "unit": "ms",
-              "default": 260
+              "default": 320
             },
             {
               "key": "bar.reveal.edge",
@@ -624,7 +710,7 @@
               "max": 30,
               "step": 1,
               "unit": "px",
-              "default": 8
+              "default": 9
             },
             {
               "key": "bar.item.hoverOpacity",
@@ -1069,7 +1155,7 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 16
+              "default": 15
             },
             {
               "key": "bar.wifi.icons",
@@ -1153,18 +1239,18 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 16
+              "default": 13
             },
             {
               "key": "bar.battery.size",
               "label": "Battery icon size",
-              "description": "Size of the battery icon (in the idle island and the charging alert).",
+              "description": "How wide the bar's battery is (Material's battery_android_full: a 22 x 11.6 body and nub, like Apple's 22 pt battery).",
               "type": "integer",
               "min": 8,
               "max": 48,
               "step": 1,
               "unit": "px",
-              "default": 26
+              "default": 22
             },
             {
               "key": "bar.battery.icon",
@@ -1173,6 +1259,13 @@
               "type": "icon",
               "advanced": true,
               "default": "battery.svg"
+            },
+            {
+              "key": "bar.battery.bodyIcon",
+              "label": "Body without its nub",
+              "description": "The battery's body alone, drawn while the bolt or the plus takes the nub's place (Material's battery_android_bolt / _plus have no nub). Same drawing and viewBox as the battery icon.",
+              "type": "icon",
+              "default": "battery-body.svg"
             },
             {
               "key": "bar.battery.badge.charging",
@@ -1184,20 +1277,20 @@
             {
               "key": "bar.battery.badge.chargingIcon",
               "label": "Charging icon",
-              "description": "Icon cut into the battery while charging.",
+              "description": "The glyph cut into the battery while it charges: the bolt from Material's battery_android_bolt, as tall as the battery's body.",
               "type": "icon",
-              "default": "bolt.svg"
+              "default": "battery-bolt.svg"
             },
             {
               "key": "bar.battery.badge.chargingSize",
               "label": "Charging icon size",
-              "description": "Size of the charging bolt.",
+              "description": "Size of the charging bolt (the box it's fitted in). Measured on Material's battery_android_bolt / _plus: the badge sits where Material draws it on its 22 px battery.",
               "type": "number",
               "min": 4,
               "max": 20,
               "step": 0.5,
               "unit": "px",
-              "default": 10.8
+              "default": 11.6
             },
             {
               "key": "bar.battery.badge.saver",
@@ -1209,31 +1302,43 @@
             {
               "key": "bar.battery.badge.saverIcon",
               "label": "Power saver icon",
-              "description": "Icon cut into the battery while power saver is on.",
+              "description": "The glyph cut into the battery in power saver mode: the plus from Material's battery_android_plus.",
               "type": "icon",
-              "default": "plus.svg"
+              "default": "battery-plus.svg"
             },
             {
               "key": "bar.battery.badge.saverSize",
               "label": "Power saver icon size",
-              "description": "Size of the power saver plus.",
+              "description": "Size of the power saver plus (the box it's fitted in). Measured on Material's battery_android_bolt / _plus: the badge sits where Material draws it on its 22 px battery.",
               "type": "number",
               "min": 4,
               "max": 20,
               "step": 0.5,
               "unit": "px",
-              "default": 11
+              "default": 7.8
             },
             {
-              "key": "bar.battery.badge.offset",
-              "label": "Icon position",
-              "description": "Where the bolt or plus is centred, from the battery's right end (its little nub): negative = further in, over the body.",
+              "key": "bar.battery.badge.chargingOffset",
+              "label": "Bolt offset",
+              "description": "How far the bolt's box sits past (positive) or inside (negative) the battery's right end, beyond half its size. Measured on Material's battery_android_bolt / _plus: the badge sits where Material draws it on its 22 px battery.",
               "type": "number",
               "min": -12,
               "max": 6,
               "step": 0.5,
               "unit": "px",
-              "default": -2,
+              "default": -4.4,
+              "advanced": true
+            },
+            {
+              "key": "bar.battery.badge.saverOffset",
+              "label": "Plus offset",
+              "description": "How far the plus's box sits past (positive) or inside (negative) the battery's right end, beyond half its size. Measured on Material's battery_android_bolt / _plus: the badge sits where Material draws it on its 22 px battery.",
+              "type": "number",
+              "min": -12,
+              "max": 6,
+              "step": 0.5,
+              "unit": "px",
+              "default": -3.9,
               "advanced": true
             },
             {
@@ -1461,46 +1566,46 @@
             {
               "key": "island.gap",
               "label": "Gap above the pill",
-              "description": "With the pill style: the space between the top of the screen and the pill.",
-              "type": "integer",
+              "description": "How far below the screen's top edge the floating notch sits (island.style \"pill\"). Apple's Mac island floats 5.5 px down, centred in the 38 px bar.",
+              "type": "number",
               "min": 0,
               "max": 30,
-              "step": 1,
+              "step": 0.5,
               "unit": "px",
-              "default": 4
+              "default": 5.5
             },
             {
               "key": "island.rest.width",
               "label": "Width at rest",
-              "description": "How wide the notch is when nothing happens (small and calm; the music playing has its own size).",
+              "description": "How wide the notch is at rest, when nothing happens. Apple's Mac island: 50.",
               "type": "integer",
               "min": 20,
               "max": 400,
               "step": 1,
               "unit": "px",
-              "default": 90
+              "default": 50
             },
             {
               "key": "island.rest.height",
               "label": "Height at rest",
-              "description": "How tall the notch is when nothing happens. A bit shorter than the bar, so it never touches the windows. The same as the music's (Now playing height), so the pill keeps one height whether music plays or not.",
+              "description": "How tall the notch is at rest. Apple's Mac island: 27 (a full pill, centred in the bar).",
               "type": "integer",
               "min": 10,
               "max": 80,
               "step": 1,
               "unit": "px",
-              "default": 32
+              "default": 27
             },
             {
               "key": "island.activityHeight",
               "label": "Pop-up height",
-              "description": "How tall the notch gets for a one-line pop-up (volume, brightness, alerts).",
+              "description": "How tall the notch is for a one-line pop-up or a running activity (the music, the microphone in use): Apple's \"compact\" island, as tall as at rest plus a pixel, only wider.",
               "type": "integer",
               "min": 20,
               "max": 80,
               "step": 1,
               "unit": "px",
-              "default": 38
+              "default": 28
             }
           ]
         },
@@ -1562,7 +1667,7 @@
             {
               "key": "island.priority",
               "label": "Priority order",
-              "description": "What wins when several things want the notch at once, most important first. Anything covered keeps its time and comes back afterwards. The default puts what you do before what the system does, and the music playing last (it's always there while music plays). Names: drop (something dragged over the notch), volume, brightness, microphone (the key you just pressed), headphones (you plugged them in), charging (you plugged the charger in), panel (the media controls you opened), lowBattery, wifiConnected, message, nowPlaying (music playing).",
+              "description": "What wins when several things want the notch at once, most important first. Anything covered keeps its time and comes back afterwards. The default puts what you do before what the system does, and the music playing last (it's always there while music plays). Names: drop (something dragged over the notch), volume, brightness, microphone (the key you just pressed), headphones (you plugged them in), charging (you plugged the charger in), panel (the media controls you opened), lowBattery, wifiConnected, message, micInUse (an app is recording: a call, a recorder), nowPlaying (music playing). The two that run with no end (micInUse, nowPlaying) share the notch when both run: the first in this list takes the notch, the other a small bubble beside it.",
               "type": "stringList",
               "default": [
                 "drop",
@@ -1575,6 +1680,7 @@
                 "lowBattery",
                 "wifiConnected",
                 "message",
+                "micInUse",
                 "nowPlaying"
               ]
             },
@@ -1983,6 +2089,114 @@
               "default": 140
             }
           ]
+        },
+        {
+          "title": "Two at once",
+          "settings": [
+            {
+              "key": "island.bubble.gap",
+              "label": "Gap",
+              "description": "Space between the notch and the small bubble beside it when two activities run at once (the music and the microphone in use), like the iPhone's Dynamic Island.",
+              "type": "number",
+              "min": 0,
+              "max": 30,
+              "step": 0.5,
+              "unit": "px",
+              "default": 6
+            },
+            {
+              "key": "island.bubble.split",
+              "label": "Splitting off",
+              "description": "How the bubble buds off the notch's end and springs into place. The island's own grow spring by default; lower damping bounces more.",
+              "type": "spring",
+              "default": {
+                "response": 0.37,
+                "dampingFraction": 0.75
+              },
+              "advanced": true
+            },
+            {
+              "key": "island.bubble.merge",
+              "label": "Merging back",
+              "description": "How fast the bubble is drawn back into the notch (something else covering it, or the activity ending). No bounce by default.",
+              "type": "spring",
+              "default": {
+                "response": 0.3,
+                "dampingFraction": 1
+              },
+              "advanced": true
+            },
+            {
+              "key": "island.bubble.goo",
+              "label": "Liquid reach",
+              "description": "How liquid the split looks: the notch and the bubble stay joined by a neck that stretches and snaps once they're half this far apart. 0 = two separate shapes.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 12,
+              "advanced": true
+            },
+            {
+              "key": "island.bubble.gooInset",
+              "label": "Liquid inset",
+              "description": "How far inside the two outlines the liquid starts, so its edge never peeks out beside theirs.",
+              "type": "number",
+              "min": 0,
+              "max": 4,
+              "step": 0.25,
+              "unit": "px",
+              "default": 1,
+              "advanced": true
+            },
+            {
+              "key": "island.bubble.gooStep",
+              "label": "Liquid detail",
+              "description": "Spacing of the points tracing the liquid's edge. Smaller is smoother and costs a little more while it moves.",
+              "type": "number",
+              "min": 0.25,
+              "max": 4,
+              "step": 0.25,
+              "unit": "px",
+              "default": 1,
+              "advanced": true
+            },
+            {
+              "key": "island.bubble.contentFrom",
+              "label": "Content appears at",
+              "description": "How far along its split the bubble is before what's in it fades in (0 = at once, 1 = once it's in place). Merging, it fades out first.",
+              "type": "number",
+              "min": 0,
+              "max": 0.95,
+              "step": 0.05,
+              "unit": "",
+              "default": 0.6,
+              "advanced": true
+            },
+            {
+              "key": "island.bubble.iconSize",
+              "label": "Glyph size",
+              "description": "Size of the glyph in the bubble (the microphone).",
+              "type": "integer",
+              "min": 8,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 14
+            },
+            {
+              "key": "island.bubble.barHeight",
+              "label": "Bars height",
+              "description": "Height of the music's bars when the music is in the bubble.",
+              "type": "integer",
+              "min": 4,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 11
+            }
+          ]
         }
       ]
     },
@@ -2000,21 +2214,21 @@
             {
               "key": "island.expand",
               "label": "Grow",
-              "description": "Spring used when the island gets bigger (wider and taller). Lower damping bounces more. niri's window-open animation mirrors it (~/.config/niri/config.kdl).",
+              "description": "Spring used when the island gets bigger (wider and taller). Lower damping bounces more. Measured on Apple's Mac island (a 30 fps recording of it growing: response 0.37 s, damping 0.75, a 2 % overshoot). niri's window-open animation mirrors it (~/.config/niri/config.kdl).",
               "type": "spring",
               "default": {
-                "response": 0.55,
-                "dampingFraction": 0.84
+                "response": 0.37,
+                "dampingFraction": 0.75
               }
             },
             {
               "key": "island.shrink",
               "label": "Shrink",
-              "description": "Spring used when the island gets smaller, in both directions.",
+              "description": "Spring used when the island gets smaller. Apple's grows on response 0.37 s; its shrink wasn't recorded, so it's the same response without the overshoot. niri's window-close animation mirrors it (~/.config/niri/config.kdl).",
               "type": "spring",
               "default": {
-                "response": 0.42,
-                "dampingFraction": 0.88
+                "response": 0.37,
+                "dampingFraction": 0.92
               }
             }
           ]
@@ -2033,7 +2247,7 @@
               "max": 1000,
               "step": 10,
               "unit": "ms",
-              "default": 300
+              "default": 200
             },
             {
               "key": "island.transition.fadeInOpacity",
@@ -2046,7 +2260,7 @@
               "unit": "%",
               "display": "percent",
               "advanced": true,
-              "default": 0.4
+              "default": 0.35
             },
             {
               "key": "island.transition.contentStart",
@@ -2059,7 +2273,7 @@
               "unit": "%",
               "display": "percent",
               "advanced": true,
-              "default": 0.75
+              "default": 0.5
             },
             {
               "key": "island.transition.fadeInStart",
@@ -2072,7 +2286,7 @@
               "unit": "%",
               "display": "percent",
               "advanced": true,
-              "default": 0.6
+              "default": 0.2
             },
             {
               "key": "island.transition.fadeOut",
@@ -2083,7 +2297,7 @@
               "max": 1000,
               "step": 10,
               "unit": "ms",
-              "default": 280
+              "default": 160
             },
             {
               "key": "island.transition.handoff",
@@ -2095,7 +2309,7 @@
               "step": 0.05,
               "unit": "%",
               "display": "percent",
-              "default": 0.1
+              "default": 0.35
             },
             {
               "key": "island.transition.outScale",
@@ -2141,7 +2355,7 @@
               "step": 0.05,
               "unit": "×",
               "advanced": true,
-              "default": 0
+              "default": 0.4
             },
             {
               "key": "island.transition.blur",
@@ -2186,7 +2400,7 @@
               "max": 1,
               "step": 0.01,
               "unit": "×",
-              "default": 0.9
+              "default": 1.0
             },
             {
               "key": "island.transition.pop",
@@ -2195,7 +2409,7 @@
               "type": "spring",
               "advanced": true,
               "default": {
-                "from": 0.9,
+                "from": 1.0,
                 "response": 0.5,
                 "dampingFraction": 0.62
               }
@@ -2284,7 +2498,7 @@
               "description": "Space between the island edge and text or glyphs at either end of a pop-up.",
               "min": 0,
               "max": 40,
-              "default": 16,
+              "default": 10,
               "type": "integer",
               "step": 1,
               "unit": "px"
@@ -2295,7 +2509,7 @@
               "description": "Space around a round badge sitting at the end of a pop-up (the microphone, the message icon). Keeps the badge following the curve of the island.",
               "min": 0,
               "max": 20,
-              "default": 5,
+              "default": 4,
               "type": "integer",
               "step": 1,
               "unit": "px"
@@ -2306,7 +2520,7 @@
               "description": "Space between a glyph or badge and the text next to it.",
               "min": 0,
               "max": 30,
-              "default": 10,
+              "default": 8,
               "type": "integer",
               "step": 1,
               "unit": "px"
@@ -2315,9 +2529,9 @@
               "key": "activity.tallHeight",
               "label": "Two-line height",
               "description": "Height of pop-ups that show two lines, like \"Connected\" above a device name. One-line pop-ups are as tall as the resting island.",
-              "min": 40,
+              "min": 28,
               "max": 120,
-              "default": 60,
+              "default": 50,
               "type": "integer",
               "step": 1,
               "unit": "px"
@@ -2335,7 +2549,7 @@
               "description": "Size of the main text in pop-ups (device name, \"Low Battery\", the message).",
               "min": 8,
               "max": 30,
-              "default": 15,
+              "default": 13,
               "type": "integer",
               "step": 1,
               "unit": "px"
@@ -2346,7 +2560,7 @@
               "description": "Size of the small grey line above a title (\"Connected\").",
               "min": 6,
               "max": 24,
-              "default": 12,
+              "default": 11,
               "type": "integer",
               "step": 1,
               "unit": "px"
@@ -2375,7 +2589,7 @@
               "description": "Size of the icon inside a round badge.",
               "min": 8,
               "max": 40,
-              "default": 16,
+              "default": 14,
               "type": "integer",
               "step": 1,
               "unit": "px"
@@ -2491,24 +2705,24 @@
             {
               "key": "panel.width",
               "label": "Width",
-              "description": "How wide the Wi-Fi, Bluetooth, battery, quick settings and calendar dropdowns are (and the media controls).",
+              "description": "How wide the menus under the bar are (Wi-Fi, battery, Bluetooth, quick settings, the calendar). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30). Apple's: 286.",
               "type": "integer",
               "min": 200,
               "max": 600,
               "step": 1,
               "unit": "px",
-              "default": 320
+              "default": 286
             },
             {
               "key": "panel.padding",
               "label": "Padding",
-              "description": "Space between a dropdown's edges and its content.",
-              "type": "integer",
+              "description": "Space between a menu's edge and its rows' highlight (the text sits panel.list.rowPadding further in). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30). Apple's: 6.5.",
+              "type": "number",
               "min": 0,
               "max": 60,
-              "step": 1,
+              "step": 0.5,
               "unit": "px",
-              "default": 10
+              "default": 6.5
             },
             {
               "key": "panel.nameSize",
@@ -2563,7 +2777,7 @@
             {
               "key": "panel.edgeWidth",
               "label": "Edge",
-              "description": "The hairline around a dropdown, like a macOS menu's (0 = none).",
+              "description": "The hairline around a dropdown, like a macOS menu's (0 = none). Only with the glass edge off (glass.rim.width 0): otherwise the surface has Apple's glass edge instead.",
               "type": "number",
               "min": 0,
               "max": 4,
@@ -2574,7 +2788,7 @@
             {
               "key": "panel.edgeOpacity",
               "label": "Edge strength",
-              "description": "How visible it is.",
+              "description": "How visible it is. Only with the glass edge off (glass.rim.width 0): otherwise the surface has Apple's glass edge instead.",
               "type": "number",
               "min": 0,
               "max": 1,
@@ -2626,7 +2840,7 @@
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 4
+              "default": 0
             }
           ]
         },
@@ -2661,13 +2875,13 @@
             {
               "key": "panel.list.headerHeight",
               "label": "Section title height",
-              "description": "Height of the group titles (\"Saved networks\", \"My devices\").",
+              "description": "Height of a group's title in the menus (Known networks, Energy Mode…). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30).",
               "type": "integer",
               "min": 10,
               "max": 50,
               "step": 1,
               "unit": "px",
-              "default": 24
+              "default": 23
             },
             {
               "key": "panel.list.sectionGap",
@@ -2683,24 +2897,24 @@
             {
               "key": "panel.list.rowHeight",
               "label": "Row height",
-              "description": "Height of each network in the list.",
+              "description": "Height of a row in the menus' lists. Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30). Apple's: 30.",
               "type": "integer",
               "min": 24,
               "max": 70,
               "step": 1,
               "unit": "px",
-              "default": 34
+              "default": 30
             },
             {
               "key": "panel.list.rowPadding",
               "label": "Row padding",
               "description": "Space inside a row, between its parts and around them.",
-              "type": "integer",
+              "type": "number",
               "min": 0,
               "max": 30,
-              "step": 1,
+              "step": 0.5,
               "unit": "px",
-              "default": 10
+              "default": 6.5
             },
             {
               "key": "panel.list.selectedOpacity",
@@ -2773,6 +2987,79 @@
               "step": 1,
               "unit": "px",
               "default": 18
+            },
+            {
+              "key": "panel.list.showCheck",
+              "label": "Check mark",
+              "description": "Show a blue check at the right of the network or device in use. macOS Tahoe shows none: the row's badge turns blue instead.",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "panel.list.badgeSize",
+              "label": "Badge size",
+              "description": "Size of the round badge at a row's left (Wi-Fi networks, Bluetooth devices, energy modes). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30). Apple's: 24.",
+              "type": "integer",
+              "min": 12,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 24
+            },
+            {
+              "key": "panel.list.badgeGlyph",
+              "label": "Badge glyph",
+              "description": "Size of the glyph inside a row's badge.",
+              "type": "integer",
+              "min": 8,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 14
+            },
+            {
+              "key": "panel.list.badgeOpacity",
+              "label": "Badge fill",
+              "description": "How light a badge's circle is when its row isn't the one in use (it turns the accent color when it is).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.02,
+              "unit": "×",
+              "default": 0.14
+            },
+            {
+              "key": "panel.list.badgeGap",
+              "label": "Badge to text",
+              "description": "Space between a row's badge and its text. Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30). Apple's: 8.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 8
+            },
+            {
+              "key": "panel.list.sectionSize",
+              "label": "Group title size",
+              "description": "Text size of a group's title in the menus (macOS Tahoe: the text size, bold).",
+              "type": "integer",
+              "min": 8,
+              "max": 24,
+              "step": 1,
+              "unit": "px",
+              "default": 13
+            },
+            {
+              "key": "panel.list.sectionWeight",
+              "label": "Group title weight",
+              "description": "Boldness of a group's title in the menus.",
+              "type": "integer",
+              "min": 100,
+              "max": 900,
+              "step": 50,
+              "unit": "",
+              "default": 700
             }
           ]
         },
@@ -2788,7 +3075,7 @@
               "max": 80,
               "step": 1,
               "unit": "px",
-              "default": 36
+              "default": 26
             },
             {
               "key": "panel.header.titleSize",
@@ -2799,7 +3086,7 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 15
+              "default": 13
             },
             {
               "key": "panel.header.titleWeight",
@@ -2903,6 +3190,29 @@
               "step": 10,
               "unit": "ms",
               "default": 180
+            },
+            {
+              "key": "panel.appear.popFrom",
+              "label": "Pops from",
+              "description": "How small a menu is as it comes out of its bar icon (and as it's drawn back in): it grows from this size around the icon while it fades in, like Liquid Glass menus popping out of their button.",
+              "type": "number",
+              "min": 0.1,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.6
+            },
+            {
+              "key": "panel.appear.blurAbove",
+              "label": "Blur once",
+              "description": "How far along its opening a menu is before niri blurs behind it (the blur can't grow with it; 1 = only once it's fully there).",
+              "type": "number",
+              "min": 0.5,
+              "max": 1,
+              "step": 0.01,
+              "unit": "",
+              "default": 0.98,
+              "advanced": true
             }
           ]
         },
@@ -2923,13 +3233,13 @@
             {
               "key": "panel.menu.rowHeight",
               "label": "Row height",
-              "description": "The height of a menu row.",
+              "description": "Height of a row in the logo's and the app's menus (macOS's menus: 24).",
               "type": "integer",
               "min": 16,
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 30
+              "default": 24
             },
             {
               "key": "panel.menu.iconSize",
@@ -2951,7 +3261,7 @@
               "max": 30,
               "step": 1,
               "unit": "px",
-              "default": 10
+              "default": 8
             },
             {
               "key": "panel.menu.titleHeight",
@@ -3006,7 +3316,7 @@
               "max": 30,
               "step": 1,
               "unit": "px",
-              "default": 9
+              "default": 8
             },
             {
               "key": "panel.menu.separatorWidth",
@@ -3153,7 +3463,24 @@
               "label": "Power mode title",
               "description": "The small title above the three power modes.",
               "type": "string",
-              "default": "Power mode"
+              "default": "Energy Mode"
+            },
+            {
+              "key": "battery.settingsText",
+              "label": "Settings row",
+              "description": "The menu's last row, opening the Settings app's power page (like macOS's \"Battery Settings…\").",
+              "type": "string",
+              "default": "Battery Settings…"
+            },
+            {
+              "key": "battery.settingsCommand",
+              "label": "Settings command",
+              "description": "What the last row runs.",
+              "type": "command",
+              "default": [
+                "settings",
+                "power"
+              ]
             },
             {
               "key": "battery.estimateHeight",
@@ -3280,14 +3607,14 @@
               "label": "Saved networks title",
               "description": "Small grey title above the networks you have used before (the one you are on comes first).",
               "type": "string",
-              "default": "Saved networks"
+              "default": "Known Networks"
             },
             {
               "key": "wifi.otherTitle",
               "label": "Other networks title",
               "description": "Small grey title above the other networks nearby.",
               "type": "string",
-              "default": "Other networks"
+              "default": "Other Networks"
             },
             {
               "key": "wifi.searchingText",
@@ -3323,6 +3650,23 @@
               "description": "The dropdown's title.",
               "type": "string",
               "default": "Wi-Fi"
+            },
+            {
+              "key": "wifi.settingsText",
+              "label": "Settings row",
+              "description": "The menu's last row, opening the Settings app's Wi-Fi page (like macOS's \"Wi-Fi Settings…\").",
+              "type": "string",
+              "default": "Wi-Fi Settings…"
+            },
+            {
+              "key": "wifi.settingsCommand",
+              "label": "Settings command",
+              "description": "What the last row runs.",
+              "type": "command",
+              "default": [
+                "settings",
+                "wifi"
+              ]
             }
           ]
         },
@@ -3469,14 +3813,14 @@
               "label": "My devices title",
               "description": "Small grey title above the devices you have paired before (connected ones come first).",
               "type": "string",
-              "default": "My devices"
+              "default": "Devices"
             },
             {
               "key": "bluetooth.otherTitle",
               "label": "Other devices title",
               "description": "Small grey title above new devices nearby that you can pair with.",
               "type": "string",
-              "default": "Other devices"
+              "default": "Nearby Devices"
             },
             {
               "key": "bluetooth.searchingText",
@@ -3526,6 +3870,23 @@
               "description": "The dropdown's title.",
               "type": "string",
               "default": "Bluetooth"
+            },
+            {
+              "key": "bluetooth.settingsText",
+              "label": "Settings row",
+              "description": "The menu's last row, opening the Settings app's Bluetooth page (like macOS's \"Bluetooth Settings…\").",
+              "type": "string",
+              "default": "Bluetooth Settings…"
+            },
+            {
+              "key": "bluetooth.settingsCommand",
+              "label": "Settings command",
+              "description": "What the last row runs.",
+              "type": "command",
+              "default": [
+                "settings",
+                "bluetooth"
+              ]
             }
           ]
         },
@@ -3828,74 +4189,459 @@
       "description": "Opened from the quick settings icon in the bar: the switches, brightness, volume and the sound output.",
       "groups": [
         {
-          "id": "switches",
-          "title": "Switches",
-          "description": "The round switches on top: solid in their color when on, soft when off, one grey word under each (the state). Click a switch to turn it on or off; click the word under Wi-Fi or Bluetooth to open its panel.",
+          "title": "Control Center",
           "settings": [
             {
-              "key": "quickSettings.padding",
-              "label": "Padding",
-              "description": "Space between the quick settings panel's edge and its content, all around (its own, not the other panels': more air around a row of small switches).",
+              "key": "quickSettings.cc.cell",
+              "label": "Cell",
+              "description": "Size of one cell of the Control Center's grid: a round button is one cell, a tile two cells wide, Now Playing two by two. (macOS Tahoe's Control Center, measured on Apple's support screenshot.)",
+              "type": "integer",
+              "min": 30,
+              "max": 100,
+              "step": 1,
+              "unit": "px",
+              "default": 54
+            },
+            {
+              "key": "quickSettings.cc.gap",
+              "label": "Gap",
+              "description": "Space between the Control Center's pieces. (macOS Tahoe's Control Center, measured on Apple's support screenshot.)",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 12
+            },
+            {
+              "key": "quickSettings.cc.corner",
+              "label": "Big pieces corner",
+              "description": "Corner of the pieces taller than a cell (Now Playing, the outputs); the others are capsules.",
               "type": "integer",
               "min": 0,
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 28
+              "default": 24
             },
             {
-              "key": "quickSettings.toggle.badgeSize",
-              "label": "Size",
-              "description": "Diameter of each round switch.",
+              "key": "quickSettings.cc.circle",
+              "label": "Tile circle",
+              "description": "Size of the circle at a tile's left (Wi-Fi, Bluetooth, Focus). (macOS Tahoe's Control Center, measured on Apple's support screenshot.)",
               "type": "integer",
-              "min": 24,
-              "max": 80,
+              "min": 16,
+              "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 46
+              "default": 32
             },
             {
-              "key": "quickSettings.toggle.glyphSize",
-              "label": "Icon size",
-              "description": "Size of the icon inside a switch.",
+              "key": "quickSettings.cc.circleOffOpacity",
+              "label": "Circle when off",
+              "description": "How light a tile's circle (and the outputs button) is when off; on, it's white with the glyph in color.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.02,
+              "unit": "×",
+              "default": 0.16
+            },
+            {
+              "key": "quickSettings.cc.glyph",
+              "label": "Glyph size",
+              "description": "Size of the glyphs in the circles and the round buttons.",
               "type": "integer",
               "min": 8,
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 20
+              "default": 18
             },
             {
-              "key": "quickSettings.toggle.wordGap",
-              "label": "Word gap",
-              "description": "Space between a switch and the word under it.",
+              "key": "quickSettings.cc.glyphSmall",
+              "label": "Small glyph size",
+              "description": "Size of the sliders' end glyphs and the outputs button's glyph.",
+              "type": "integer",
+              "min": 8,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 14
+            },
+            {
+              "key": "quickSettings.cc.textGap",
+              "label": "Text gap",
+              "description": "Space between a tile's circle and its name.",
               "type": "integer",
               "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 7
+            },
+            {
+              "key": "quickSettings.cc.textEnd",
+              "label": "Text end",
+              "description": "Space between a tile's text and its right end.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 4
+            },
+            {
+              "key": "quickSettings.cc.titleSize",
+              "label": "Name size",
+              "description": "Text size of the pieces' names (Wi-Fi, Display…).",
+              "type": "integer",
+              "min": 8,
+              "max": 24,
+              "step": 1,
+              "unit": "px",
+              "default": 13
+            },
+            {
+              "key": "quickSettings.cc.titleWeight",
+              "label": "Name weight",
+              "description": "Boldness of the pieces' names.",
+              "type": "integer",
+              "min": 100,
+              "max": 900,
+              "step": 50,
+              "unit": "",
+              "default": 600
+            },
+            {
+              "key": "quickSettings.cc.titleLines",
+              "label": "Name lines",
+              "description": "How many lines a tile's name may take before it's cut (Apple's \"Do Not / Disturb\" takes two).",
+              "type": "integer",
+              "min": 1,
+              "max": 3,
+              "step": 1,
+              "unit": "",
+              "default": 2
+            },
+            {
+              "key": "quickSettings.cc.titleLineHeight",
+              "label": "Name line height",
+              "description": "Line spacing of a tile's name over two lines (1 = the font's own).",
+              "type": "number",
+              "min": 0.6,
+              "max": 1.5,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.9
+            },
+            {
+              "key": "quickSettings.cc.pop.from",
+              "label": "Pieces pop from",
+              "description": "How small each Control Center piece is as it comes out of the bar's icon (it grows around the icon's point to its place).",
+              "type": "number",
+              "min": 0.05,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.2
+            },
+            {
+              "key": "quickSettings.cc.pop.spring",
+              "label": "Pieces spring",
+              "description": "How the pieces spring out of the icon. The island's grow spring by default; lower damping bounces more.",
+              "type": "spring",
+              "default": {
+                "response": 0.37,
+                "dampingFraction": 0.75
+              },
+              "advanced": true
+            },
+            {
+              "key": "quickSettings.cc.pop.stagger",
+              "label": "Stagger",
+              "description": "How much later a piece comes out for every 100 px it is from the icon, so the nearest lead and it reads as one bubble breaking open.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "ms",
+              "default": 12
+            },
+            {
+              "key": "quickSettings.cc.pop.retract",
+              "label": "Drawn back in",
+              "description": "How long the pieces take to be drawn back into the icon when Control Center closes (no bounce).",
+              "type": "integer",
+              "min": 50,
+              "max": 800,
+              "step": 10,
+              "unit": "ms",
+              "default": 220
+            },
+            {
+              "key": "quickSettings.cc.pop.fadeBy",
+              "label": "Visible by",
+              "description": "How far along its pop a piece is fully visible (its fill fades in up to there).",
+              "type": "number",
+              "min": 0.05,
+              "max": 1,
+              "step": 0.05,
+              "unit": "",
+              "default": 0.35,
+              "advanced": true
+            },
+            {
+              "key": "quickSettings.cc.pop.blurAbove",
+              "label": "Blur once",
+              "description": "How far along its pop a piece is before niri blurs behind it (the blur can't grow with it).",
+              "type": "number",
+              "min": 0.5,
+              "max": 1,
+              "step": 0.01,
+              "unit": "",
+              "default": 0.97,
+              "advanced": true
+            },
+            {
+              "key": "quickSettings.cc.stateSize",
+              "label": "State size",
+              "description": "Text size of a tile's state under its name (the network, On…).",
+              "type": "integer",
+              "min": 8,
+              "max": 24,
+              "step": 1,
+              "unit": "px",
+              "default": 12
+            },
+            {
+              "key": "quickSettings.cc.sliderPadding",
+              "label": "Slider padding",
+              "description": "Space between a slider piece's sides and its content.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 14
+            },
+            {
+              "key": "quickSettings.cc.sliderTitleTop",
+              "label": "Slider name top",
+              "description": "Space above a slider piece's name.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 8
+            },
+            {
+              "key": "quickSettings.cc.sliderRowTop",
+              "label": "Slider row top",
+              "description": "Where a slider piece's slider row starts, from its top.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 30
+            },
+            {
+              "key": "quickSettings.cc.sliderHeight",
+              "label": "Slider thickness",
+              "description": "How thick the Control Center's sliders are.",
+              "type": "integer",
+              "min": 2,
               "max": 20,
               "step": 1,
               "unit": "px",
               "default": 6
             },
             {
-              "key": "quickSettings.toggle.wordSize",
-              "label": "Word size",
-              "description": "Size of the grey word under each switch.",
+              "key": "quickSettings.cc.sliderGlyphGap",
+              "label": "Slider glyph gap",
+              "description": "Space between a slider and the glyphs at its ends.",
               "type": "integer",
-              "min": 6,
-              "max": 20,
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 8
+            },
+            {
+              "key": "quickSettings.cc.outputsButton",
+              "label": "Outputs button",
+              "description": "Size of the round button at the Sound slider's right end that unfolds the outputs.",
+              "type": "integer",
+              "min": 16,
+              "max": 54,
+              "step": 1,
+              "unit": "px",
+              "default": 30
+            },
+            {
+              "key": "quickSettings.cc.outputsPadding",
+              "label": "Outputs padding",
+              "description": "Space around the unfolded outputs inside their piece.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 6
+            },
+            {
+              "key": "quickSettings.cc.outputsIcon",
+              "label": "Outputs glyph",
+              "description": "The outputs button's glyph.",
+              "type": "icon",
+              "default": "airplay.svg"
+            },
+            {
+              "key": "quickSettings.cc.wifiTitle",
+              "label": "Wi-Fi name",
+              "description": "The Wi-Fi tile's name.",
+              "type": "string",
+              "default": "Wi-Fi"
+            },
+            {
+              "key": "quickSettings.cc.bluetoothTitle",
+              "label": "Bluetooth name",
+              "description": "The Bluetooth tile's name.",
+              "type": "string",
+              "default": "Bluetooth"
+            },
+            {
+              "key": "quickSettings.cc.focusTitle",
+              "label": "Focus name",
+              "description": "The Focus tile's name (do not disturb).",
+              "type": "string",
+              "default": "Do Not Disturb"
+            },
+            {
+              "key": "quickSettings.cc.focusColor",
+              "label": "Focus glyph color",
+              "description": "The Focus tile's glyph color when on (Apple's: purple).",
+              "type": "color",
+              "default": "#5e5ce6"
+            },
+            {
+              "key": "quickSettings.cc.displayTitle",
+              "label": "Display name",
+              "description": "The brightness slider's name.",
+              "type": "string",
+              "default": "Display"
+            },
+            {
+              "key": "quickSettings.cc.soundTitle",
+              "label": "Sound name",
+              "description": "The volume slider's name.",
+              "type": "string",
+              "default": "Sound"
+            },
+            {
+              "key": "quickSettings.cc.displayLowIcon",
+              "label": "Display low glyph",
+              "description": "The glyph at the brightness slider's left.",
+              "type": "icon",
+              "default": "brightness-5.svg"
+            },
+            {
+              "key": "quickSettings.cc.displayHighIcon",
+              "label": "Display high glyph",
+              "description": "The glyph at the brightness slider's right.",
+              "type": "icon",
+              "default": "brightness-7.svg"
+            },
+            {
+              "key": "quickSettings.cc.soundLowIcon",
+              "label": "Sound low glyph",
+              "description": "The glyph at the volume slider's left.",
+              "type": "icon",
+              "default": "volume-level0.svg"
+            },
+            {
+              "key": "quickSettings.cc.soundHighIcon",
+              "label": "Sound high glyph",
+              "description": "The glyph at the volume slider's right.",
+              "type": "icon",
+              "default": "volume-up.svg"
+            },
+            {
+              "key": "quickSettings.cc.nowPlaying.padding",
+              "label": "Now Playing padding",
+              "description": "Space inside the Now Playing piece.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
               "step": 1,
               "unit": "px",
               "default": 12
             },
             {
-              "key": "quickSettings.toggle.unavailableOpacity",
-              "label": "Unavailable",
-              "description": "How visible a switch is when there's nothing to switch (no microphone, no Bluetooth).",
-              "type": "number",
+              "key": "quickSettings.cc.nowPlaying.cover",
+              "label": "Now Playing cover",
+              "description": "Size of the cover in the Now Playing piece.",
+              "type": "integer",
+              "min": 16,
+              "max": 80,
+              "step": 1,
+              "unit": "px",
+              "default": 40
+            },
+            {
+              "key": "quickSettings.cc.nowPlaying.titleTop",
+              "label": "Now Playing title top",
+              "description": "Where the track's title sits, from the piece's top.",
+              "type": "integer",
               "min": 0,
-              "max": 1,
-              "step": 0.01,
-              "default": 0.4
+              "max": 110,
+              "step": 1,
+              "unit": "px",
+              "default": 62
+            },
+            {
+              "key": "quickSettings.cc.nowPlaying.controlSize",
+              "label": "Now Playing controls",
+              "description": "Size of the previous / play / next glyphs.",
+              "type": "integer",
+              "min": 10,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 22
+            },
+            {
+              "key": "quickSettings.cc.nowPlaying.controlsGap",
+              "label": "Now Playing controls gap",
+              "description": "Space between the previous / play / next glyphs.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 18
+            },
+            {
+              "key": "quickSettings.cc.nowPlaying.previousIcon",
+              "label": "Previous glyph",
+              "description": "The Now Playing piece's previous-track glyph.",
+              "type": "icon",
+              "default": "previous.svg"
+            },
+            {
+              "key": "quickSettings.cc.nowPlaying.nextIcon",
+              "label": "Next glyph",
+              "description": "The Now Playing piece's next-track glyph.",
+              "type": "icon",
+              "default": "next.svg"
+            },
+            {
+              "key": "quickSettings.cc.nowPlaying.nothingText",
+              "label": "Nothing playing",
+              "description": "What the Now Playing piece says with no music.",
+              "type": "string",
+              "default": "Not Playing"
             }
           ]
         },
@@ -3917,13 +4663,6 @@
               "description": "Under a switch that's on with nothing more to say (Wi-Fi not connected, Bluetooth with no device, the microphone).",
               "type": "string",
               "default": "On"
-            },
-            {
-              "key": "quickSettings.mutedText",
-              "label": "Muted",
-              "description": "Under the microphone while it's muted (its switch is solid red; its icons: Microphone).",
-              "type": "string",
-              "default": "Muted"
             },
             {
               "key": "quickSettings.missingText",
@@ -3952,13 +4691,6 @@
               "description": "Icon in the Focus switch. On, the island doesn't show notifications (urgent ones: Notifications → Behavior).",
               "type": "icon",
               "default": "bedtime.svg"
-            },
-            {
-              "key": "quickSettings.focus.word",
-              "label": "Focus word",
-              "description": "The word under the Focus switch (on or off shows in the switch's color).",
-              "type": "string",
-              "default": "Focus"
             }
           ]
         },
@@ -4008,348 +4740,6 @@
               "description": "Performance's icon.",
               "type": "icon",
               "default": "speed.svg"
-            },
-            {
-              "key": "quickSettings.power.menu.width",
-              "label": "Menu width",
-              "description": "Width of the open menu (it opens from the power badge, down and to the left, kept inside the panel).",
-              "type": "number",
-              "min": 120,
-              "max": 340,
-              "step": 1,
-              "unit": "px",
-              "default": 200,
-              "advanced": false
-            },
-            {
-              "key": "quickSettings.power.menu.inset",
-              "label": "Menu padding",
-              "description": "Space between the menu's edge and its rows (the menu's corners stay concentric with the rows').",
-              "type": "number",
-              "min": 0,
-              "max": 24,
-              "step": 0.5,
-              "unit": "px",
-              "default": 8,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.rowHeight",
-              "label": "Row height",
-              "description": "Height of each mode in the menu.",
-              "type": "number",
-              "min": 20,
-              "max": 60,
-              "step": 1,
-              "unit": "px",
-              "default": 34,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.rowGap",
-              "label": "Row gap",
-              "description": "Space between the rows.",
-              "type": "number",
-              "min": 0,
-              "max": 16,
-              "step": 0.5,
-              "unit": "px",
-              "default": 2,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.rowPadding",
-              "label": "Row padding",
-              "description": "Space at the start and end of a row.",
-              "type": "number",
-              "min": 0,
-              "max": 32,
-              "step": 0.5,
-              "unit": "px",
-              "default": 14,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.iconSize",
-              "label": "Row icon size",
-              "description": "Size of each mode's icon in the menu.",
-              "type": "number",
-              "min": 8,
-              "max": 32,
-              "step": 0.5,
-              "unit": "px",
-              "default": 16,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.iconGap",
-              "label": "Icon gap",
-              "description": "Space between a row's icon and its word.",
-              "type": "number",
-              "min": 0,
-              "max": 32,
-              "step": 0.5,
-              "unit": "px",
-              "default": 12,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.textSize",
-              "label": "Text size",
-              "description": "Size of the words in the menu.",
-              "type": "number",
-              "min": 8,
-              "max": 24,
-              "step": 0.5,
-              "unit": "px",
-              "default": 14,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.backdropBlur",
-              "label": "Blur behind",
-              "description": "How blurred the rest of the panel gets while the menu is open (0 = not at all).",
-              "type": "number",
-              "min": 0,
-              "max": 1,
-              "step": 0.05,
-              "default": 0.7,
-              "advanced": false
-            },
-            {
-              "key": "quickSettings.power.menu.backdropBlurMax",
-              "label": "Blur strength",
-              "description": "The largest blur radius, for Blur behind at 1.",
-              "type": "integer",
-              "min": 0,
-              "max": 64,
-              "step": 1,
-              "unit": "px",
-              "default": 40,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.spring",
-              "label": "Open / close",
-              "description": "How the badge morphs into the menu and back. Keep damping at 1 or more: past that the menu wobbles.",
-              "type": "spring",
-              "default": {
-                "response": 0.22,
-                "dampingFraction": 1.03
-              },
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.sinkDuration",
-              "label": "Press",
-              "description": "How long the badge takes to sink when pressed (how far: Animation → Small animations → press scale).",
-              "type": "integer",
-              "min": 0,
-              "max": 600,
-              "step": 10,
-              "unit": "ms",
-              "default": 160,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.handoff",
-              "label": "Hand-off",
-              "description": "Wait after the press before the menu starts opening. Shorter than the press, so something always moves.",
-              "type": "integer",
-              "min": 0,
-              "max": 400,
-              "step": 10,
-              "unit": "ms",
-              "default": 60,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.releaseDuration",
-              "label": "Release",
-              "description": "How long the badge takes to come back up from the press while it opens.",
-              "type": "integer",
-              "min": 0,
-              "max": 1000,
-              "step": 10,
-              "unit": "ms",
-              "default": 420,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.labelFade",
-              "label": "Label fade",
-              "description": "How quickly the badge's icon and word fade as it opens (and the rows as it closes).",
-              "type": "integer",
-              "min": 0,
-              "max": 600,
-              "step": 10,
-              "unit": "ms",
-              "default": 100,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.labelReturn",
-              "label": "Label return",
-              "description": "When closing, the badge's icon and word come back only once the shape is this close to a badge again (0-1).",
-              "type": "number",
-              "min": 0.05,
-              "max": 1,
-              "step": 0.05,
-              "default": 0.35,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.rowSlide",
-              "label": "Row slide",
-              "description": "How long each row takes to fade and slide in.",
-              "type": "integer",
-              "min": 0,
-              "max": 800,
-              "step": 10,
-              "unit": "ms",
-              "default": 220,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.rowTravel",
-              "label": "Row travel",
-              "description": "How far each row slides up as it arrives.",
-              "type": "number",
-              "min": 0,
-              "max": 30,
-              "step": 0.5,
-              "unit": "px",
-              "default": 6,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.rowDelay",
-              "label": "Row delay",
-              "description": "Wait after the menu starts opening before the first row arrives.",
-              "type": "integer",
-              "min": 0,
-              "max": 400,
-              "step": 10,
-              "unit": "ms",
-              "default": 30,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.power.menu.rowStagger",
-              "label": "Row stagger",
-              "description": "How much later each row arrives than the one above it.",
-              "type": "integer",
-              "min": 0,
-              "max": 200,
-              "step": 2,
-              "unit": "ms",
-              "default": 22,
-              "advanced": true
-            }
-          ]
-        },
-        {
-          "id": "keyboard",
-          "title": "Keyboard",
-          "description": "Quick settings works fully without the mouse. Opened from the keyboard, the first switch is selected right away. Arrows or Tab move a grey highlight between the switches and the brightness / volume rows, Space toggles (or mutes), Enter also opens Wi-Fi / Bluetooth and the power menu, Left / Right change a level, Escape closes.",
-          "settings": [
-            {
-              "key": "quickSettings.focus.padding",
-              "label": "Keyboard highlight padding",
-              "description": "How far the keyboard's grey highlight reaches above and below a switch's tile, and around a brightness / volume row (its look and spring are the Wi-Fi and Bluetooth lists': Panels → list).",
-              "type": "number",
-              "min": 0,
-              "max": 16,
-              "step": 0.5,
-              "unit": "px",
-              "default": 6,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.focus.tileOverhang",
-              "label": "Keyboard highlight width",
-              "description": "How far the keyboard's highlight on a switch reaches past the switch's own share of the row, on each side (it may overlap its neighbours a little: only one shows at a time).",
-              "type": "number",
-              "min": 0,
-              "max": 20,
-              "step": 0.5,
-              "unit": "px",
-              "default": 1,
-              "advanced": true
-            },
-            {
-              "key": "quickSettings.focus.tileBottom",
-              "label": "Keyboard highlight below",
-              "description": "Extra room the keyboard's highlight on a switch gets under the switch's word.",
-              "type": "number",
-              "min": 0,
-              "max": 16,
-              "step": 0.5,
-              "unit": "px",
-              "default": 4,
-              "advanced": true
-            }
-          ]
-        },
-        {
-          "id": "levels",
-          "title": "Brightness and volume",
-          "description": "The two meters under the switches: a row of bars, dim, bright up to the level (red past 100 % volume). Drag, click or scroll; click the speaker to mute. Brightness only shows on a screen with a backlight; their icons: Brightness, Volume.",
-          "settings": [
-            {
-              "key": "quickSettings.levels.gapAbove",
-              "label": "Gap above",
-              "description": "Space between the switches' words and the first meter.",
-              "type": "integer",
-              "min": 0,
-              "max": 60,
-              "step": 1,
-              "unit": "px",
-              "default": 22
-            },
-            {
-              "key": "quickSettings.levels.rowGap",
-              "label": "Gap between",
-              "description": "Space between the two meters.",
-              "type": "integer",
-              "min": 0,
-              "max": 40,
-              "step": 1,
-              "unit": "px",
-              "default": 12
-            },
-            {
-              "key": "quickSettings.levels.iconSize",
-              "label": "Icon size",
-              "description": "Size of the sun and the speaker, at the left of the meters.",
-              "type": "integer",
-              "min": 6,
-              "max": 30,
-              "step": 1,
-              "unit": "px",
-              "default": 20
-            },
-            {
-              "key": "quickSettings.levels.gap",
-              "label": "Gap",
-              "description": "Space between the icon, the meter and the value.",
-              "type": "integer",
-              "min": 0,
-              "max": 30,
-              "step": 1,
-              "unit": "px",
-              "default": 12
-            },
-            {
-              "key": "quickSettings.levels.valueSize",
-              "label": "Value size",
-              "description": "Size of the grey percentage at the right.",
-              "type": "integer",
-              "min": 6,
-              "max": 24,
-              "step": 1,
-              "unit": "px",
-              "default": 13
             }
           ]
         },
@@ -4413,24 +4803,6 @@
           "title": "Sound output",
           "settings": [
             {
-              "key": "quickSettings.outputs.title",
-              "label": "Title",
-              "description": "The words before the output in use.",
-              "type": "string",
-              "default": "Sound output"
-            },
-            {
-              "key": "quickSettings.outputs.gapAbove",
-              "label": "Space above",
-              "description": "Space between the volume and the sound output line.",
-              "type": "integer",
-              "min": 0,
-              "max": 40,
-              "step": 1,
-              "unit": "px",
-              "default": 10
-            },
-            {
               "key": "quickSettings.outputs.rowHeight",
               "label": "Row height",
               "description": "The height of the sound output line and of each output when unfolded.",
@@ -4440,60 +4812,6 @@
               "step": 1,
               "unit": "px",
               "default": 30
-            },
-            {
-              "key": "quickSettings.outputs.textSize",
-              "label": "Text size",
-              "description": "The size of their text.",
-              "type": "integer",
-              "min": 8,
-              "max": 30,
-              "step": 1,
-              "unit": "px",
-              "default": 13
-            },
-            {
-              "key": "quickSettings.outputs.titleGap",
-              "label": "Space after the title",
-              "description": "The least space between the words \"Sound output\" and the output's name.",
-              "type": "integer",
-              "min": 0,
-              "max": 60,
-              "step": 1,
-              "unit": "px",
-              "default": 16
-            },
-            {
-              "key": "quickSettings.outputs.chevronGap",
-              "label": "Arrow gap",
-              "description": "Space between the output's name and the arrow.",
-              "type": "integer",
-              "min": 0,
-              "max": 20,
-              "step": 1,
-              "unit": "px",
-              "default": 4
-            },
-            {
-              "key": "quickSettings.outputs.chevronSize",
-              "label": "Arrow size",
-              "description": "The size of the arrow.",
-              "type": "integer",
-              "min": 6,
-              "max": 40,
-              "step": 1,
-              "unit": "px",
-              "default": 16
-            },
-            {
-              "key": "quickSettings.outputs.nameMaxWidth",
-              "label": "Name width",
-              "description": "The output's name takes at most this share of the line.",
-              "type": "number",
-              "min": 0.1,
-              "max": 1,
-              "step": 0.05,
-              "default": 0.6
             },
             {
               "key": "quickSettings.outputs.indent",
@@ -4530,7 +4848,18 @@
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 26
+              "default": 14
+            },
+            {
+              "key": "media.width",
+              "label": "Width",
+              "description": "How wide the media controls are when they grow out of the notch. Apple's Mac island player: about 260.",
+              "type": "integer",
+              "min": 200,
+              "max": 500,
+              "step": 1,
+              "unit": "px",
+              "default": 260
             },
             {
               "key": "media.art.size",
@@ -4541,7 +4870,7 @@
               "max": 120,
               "step": 1,
               "unit": "px",
-              "default": 56
+              "default": 45
             },
             {
               "key": "media.art.icon",
@@ -4559,7 +4888,7 @@
               "max": 80,
               "step": 1,
               "unit": "px",
-              "default": 26
+              "default": 22
             },
             {
               "key": "media.textGap",
@@ -4570,7 +4899,7 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 12
+              "default": 10
             },
             {
               "key": "media.lineGap",
@@ -4581,7 +4910,7 @@
               "max": 20,
               "step": 1,
               "unit": "px",
-              "default": 2
+              "default": 1
             },
             {
               "key": "media.titleSize",
@@ -4592,7 +4921,7 @@
               "max": 32,
               "step": 1,
               "unit": "px",
-              "default": 16
+              "default": 14
             },
             {
               "key": "media.titleWeight",
@@ -4613,7 +4942,7 @@
               "max": 32,
               "step": 1,
               "unit": "px",
-              "default": 14
+              "default": 13
             },
             {
               "key": "media.nothingText",
@@ -4638,7 +4967,7 @@
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 18
+              "default": 12
             },
             {
               "key": "media.progress.gap",
@@ -4649,7 +4978,29 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 10
+              "default": 8
+            },
+            {
+              "key": "media.progress.barHeight",
+              "label": "Bar thickness",
+              "description": "How thick the progress bar is (Apple's Mac island player: a thin 5 px bar).",
+              "type": "integer",
+              "min": 2,
+              "max": 16,
+              "step": 1,
+              "unit": "px",
+              "default": 5
+            },
+            {
+              "key": "media.progress.fillOpacity",
+              "label": "Elapsed brightness",
+              "description": "How bright the elapsed part of the progress bar is (1 = white). Apple's is a light grey.",
+              "type": "number",
+              "min": 0.1,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.6
             },
             {
               "key": "media.progress.timeSize",
@@ -4660,7 +5011,7 @@
               "max": 24,
               "step": 1,
               "unit": "px",
-              "default": 12
+              "default": 11
             },
             {
               "key": "media.progress.unknownTime",
@@ -4732,7 +5083,7 @@
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 14
+              "default": 12
             },
             {
               "key": "media.controls.size",
@@ -4743,7 +5094,7 @@
               "max": 80,
               "step": 1,
               "unit": "px",
-              "default": 30
+              "default": 22
             },
             {
               "key": "media.controls.playSize",
@@ -4754,7 +5105,7 @@
               "max": 96,
               "step": 1,
               "unit": "px",
-              "default": 38
+              "default": 26
             },
             {
               "key": "media.controls.spacing",
@@ -4765,7 +5116,7 @@
               "max": 200,
               "step": 1,
               "unit": "px",
-              "default": 72
+              "default": 64
             },
             {
               "key": "media.controls.unavailableOpacity",
@@ -5012,7 +5363,7 @@
               "max": 30,
               "step": 0.5,
               "unit": "px",
-              "default": 8
+              "default": 14
             }
           ]
         },
@@ -6130,40 +6481,51 @@
               "max": 900,
               "step": 1,
               "unit": "px",
-              "default": 540
+              "default": 440
             },
             {
               "key": "search.padding",
               "label": "Padding",
-              "description": "Space between the edges and the content: left and right of the search field, and under your apps or the results.",
+              "description": "Space between the edges and the content: left and right of the search field, and all round inside the pill under it.",
               "type": "integer",
               "min": 0,
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 18
+              "default": 16
+            },
+            {
+              "key": "search.cardPadding",
+              "label": "Card padding",
+              "description": "Space between the results card's edges and its rows (Apple's Spotlight card: 8; a row's highlight reaches that close to the edge).",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 8
             },
             {
               "key": "search.fieldPadding",
               "label": "Field padding",
-              "description": "Space above the search field inside the notch (and below it while nothing shows under it).",
+              "description": "Space above and below the search field inside the notch: the notch's height while searching is the field's plus twice this.",
               "type": "integer",
               "min": 0,
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 14
+              "default": 23
             },
             {
               "key": "search.gap",
               "label": "Notch to pill gap",
-              "description": "Space between the search field and your apps or the results under it.",
+              "description": "Space between the notch (the search field) and the pill under it (your apps or the results).",
               "type": "integer",
               "min": 0,
               "max": 30,
               "step": 1,
               "unit": "px",
-              "default": 16
+              "default": 10
             },
             {
               "key": "search.inputHeight",
@@ -6185,7 +6547,43 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 18
+              "default": 20
+            },
+            {
+              "key": "search.field.fade",
+              "label": "Field fade",
+              "description": "How the search field (the notch while searching) fades from solid black to glass down its height: at each of `positions` (0 = its top, 1 = its bottom; up to 8) the fill's opacity in `opacities`. Measured on Apple's Spotlight field (its opacity against the screen beside it, row by row): solid where the camera is, 0.87 halfway, then a long fade to about 0.12 at the bottom.",
+              "type": "object",
+              "default": {
+                "positions": [
+                  0,
+                  0.35,
+                  0.5,
+                  0.63,
+                  0.7,
+                  0.77,
+                  0.88,
+                  1
+                ],
+                "opacities": [
+                  1,
+                  0.97,
+                  0.87,
+                  0.66,
+                  0.42,
+                  0.2,
+                  0.11,
+                  0.12
+                ]
+              },
+              "advanced": true
+            },
+            {
+              "key": "search.fieldPill",
+              "label": "Pill-shaped field",
+              "description": "While searching, the notch (the search field) is a full pill, its ends half circles, like Apple's Spotlight field (measured on Apple's picture). Off: the notch's usual corners.",
+              "type": "boolean",
+              "default": true
             },
             {
               "key": "search.placeholder",
@@ -6222,6 +6620,75 @@
               "step": 1,
               "unit": "px",
               "default": 10
+            },
+            {
+              "key": "search.showSearchIcon",
+              "label": "Magnifier",
+              "description": "Show a magnifier at the start of the search field. Apple's Spotlight field has none.",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "search.topHitSize",
+              "label": "Top hit icon",
+              "description": "Size of the selected result's icon at the right end of the search field, like Apple's Spotlight. 0 = none.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 28
+            },
+            {
+              "key": "search.completion.show",
+              "label": "Completion",
+              "description": "Right after what you type, show in grey what Enter will do (\"— Open\"), like Apple's Spotlight.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "search.completion.gap",
+              "label": "Completion gap",
+              "description": "Space between what you type and the completion.",
+              "type": "integer",
+              "min": 0,
+              "max": 20,
+              "step": 1,
+              "unit": "px",
+              "default": 2
+            },
+            {
+              "key": "search.completion.padding",
+              "label": "Completion padding",
+              "description": "Space left and right of the completion's text inside its highlight.",
+              "type": "integer",
+              "min": 0,
+              "max": 20,
+              "step": 1,
+              "unit": "px",
+              "default": 4
+            },
+            {
+              "key": "search.completion.paddingY",
+              "label": "Completion padding (height)",
+              "description": "Space above and below the completion's text inside its highlight.",
+              "type": "integer",
+              "min": 0,
+              "max": 10,
+              "step": 1,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "search.completion.opacity",
+              "label": "Completion highlight",
+              "description": "How visible the soft highlight behind the completion is.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.02,
+              "unit": "×",
+              "default": 0.14
             }
           ]
         },
@@ -6282,7 +6749,7 @@
               "max": 80,
               "step": 1,
               "unit": "px",
-              "default": 42
+              "default": 53
             },
             {
               "key": "search.rowPadding",
@@ -6293,7 +6760,7 @@
               "max": 30,
               "step": 1,
               "unit": "px",
-              "default": 12
+              "default": 17
             },
             {
               "key": "search.iconSize",
@@ -6315,7 +6782,7 @@
               "max": 30,
               "step": 1,
               "unit": "px",
-              "default": 10
+              "default": 13
             },
             {
               "key": "search.subtitleSize",
@@ -6326,7 +6793,185 @@
               "max": 24,
               "step": 1,
               "unit": "px",
-              "default": 12
+              "default": 13
+            },
+            {
+              "key": "search.twoLine",
+              "label": "Two-line rows",
+              "description": "Show each result's description or path under its name, like Apple's Spotlight, instead of after it on the same line.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "search.titleSize",
+              "label": "Name size",
+              "description": "Text size of a result's name.",
+              "type": "integer",
+              "min": 9,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 15
+            },
+            {
+              "key": "search.titleWeight",
+              "label": "Name weight",
+              "description": "Boldness of a result's name and the chips (400 = regular, 700 = bold).",
+              "type": "integer",
+              "min": 100,
+              "max": 900,
+              "step": 50,
+              "unit": "",
+              "default": 500
+            },
+            {
+              "key": "search.lineGap",
+              "label": "Line gap",
+              "description": "Space between a result's name and the line under it.",
+              "type": "integer",
+              "min": 0,
+              "max": 10,
+              "step": 1,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "search.showKinds",
+              "label": "Kinds at the right",
+              "description": "Show each result's kind (Application, File…) in grey at the right. Apple's Spotlight shows nothing there except on the selected row (what Enter does).",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "search.sectionTitles",
+              "label": "Group titles",
+              "description": "Show small grey titles over each group of results (Applications, Files…). Apple's Spotlight has none.",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "search.showFavorites",
+              "label": "Favorites when empty",
+              "description": "With nothing typed, show your favorites and all apps under the field. Off: only the field, like Apple's Spotlight (the results card comes as you type).",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "search.chips.show",
+              "label": "Chips",
+              "description": "Over the results, a row of chips, one per kind of search (Files, Settings, Calculator, Web); a click searches only that kind. Like the row on top of Apple's Spotlight card.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "search.chips.height",
+              "label": "Chip height",
+              "description": "How tall the chips are (Apple's: 22).",
+              "type": "integer",
+              "min": 12,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 22
+            },
+            {
+              "key": "search.chips.top",
+              "label": "Chips top",
+              "description": "Space above the chips, inside the card's padding (Apple's chips sit 17 below the card's top).",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 9
+            },
+            {
+              "key": "search.chips.gap",
+              "label": "Gap under the chips",
+              "description": "Space between the chips and the first result.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 9
+            },
+            {
+              "key": "search.chips.inset",
+              "label": "Chips inset",
+              "description": "Space between the card's padding and the first chip.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 7
+            },
+            {
+              "key": "search.chips.spacing",
+              "label": "Chip spacing",
+              "description": "Space between two chips.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 8
+            },
+            {
+              "key": "search.chips.padding",
+              "label": "Chip padding",
+              "description": "Space left and right of a chip's word.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 10
+            },
+            {
+              "key": "search.chips.textSize",
+              "label": "Chip text size",
+              "description": "Text size of the chips.",
+              "type": "integer",
+              "min": 8,
+              "max": 24,
+              "step": 1,
+              "unit": "px",
+              "default": 13
+            },
+            {
+              "key": "search.chips.opacity",
+              "label": "Chip fill",
+              "description": "How light the chips' fill is.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.02,
+              "unit": "×",
+              "default": 0.1
+            },
+            {
+              "key": "search.chips.hoverOpacity",
+              "label": "Chip fill (hover)",
+              "description": "How light a chip's fill is under the pointer.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.02,
+              "unit": "×",
+              "default": 0.18
+            },
+            {
+              "key": "search.chips.textOpacity",
+              "label": "Chip text",
+              "description": "How bright the chips' words are (1 = white).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.85
             },
             {
               "key": "search.textSelectionOpacity",
@@ -6408,7 +7053,7 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 20
+              "default": 18
             },
             {
               "key": "search.keycapPadding",
@@ -6440,7 +7085,7 @@
               "min": 0,
               "max": 1,
               "step": 0.01,
-              "default": 0.16
+              "default": 0.25
             },
             {
               "key": "search.enterKey",
@@ -6649,6 +7294,235 @@
               "step": 10,
               "unit": "ms",
               "default": 160,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.startAt",
+              "label": "Comes out at",
+              "description": "How far the notch has opened (its size, as a share of the search's) when the pill under it starts to come out. Lower = sooner, the two growing together; 1 = only once the notch is fully open.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "default": 0.35,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.split",
+              "label": "Split spring",
+              "description": "How the results card bounces out of the island when Spotlight opens (Apple's: it \"bounces out of the Dynamic Island\"). The island's own grow spring by default. Lower damping bounces more.",
+              "type": "spring",
+              "default": {
+                "response": 0.37,
+                "dampingFraction": 0.75
+              },
+              "advanced": true
+            },
+            {
+              "key": "search.panel.merge",
+              "label": "Merge spring",
+              "description": "How fast the pill is swallowed back into the notch when the search closes. Quicker than the notch's own shrinking, so the notch eats it rather than both heading to one point. No bounce by default.",
+              "type": "spring",
+              "default": {
+                "response": 0.24,
+                "dampingFraction": 1
+              },
+              "advanced": true
+            },
+            {
+              "key": "search.panel.mergeGapAt",
+              "label": "Closing: joins the notch at",
+              "description": "Closing, the pill's top rises into the notch first, so the two are one liquid shape while the rest of it is drawn in. This is how far along the closing (1 = at its place, 0 = gone) the gap is already closed: higher closes it sooner.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "default": 0.75,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.birthWidth",
+              "label": "Starting width",
+              "description": "How wide the pill is as it starts to come out from under the notch, as a share of its full width (never wider than the notch's flat bottom).",
+              "type": "number",
+              "min": 0.05,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.35,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.birthHeight",
+              "label": "Starting height",
+              "description": "How tall the pill is as it starts to come out from under the notch.",
+              "type": "number",
+              "min": 2,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 20,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.contentFrom",
+              "label": "Content appears at",
+              "description": "How far along its split the pill is before the apps or results inside it fade in (0 = at once, 1 = once it's in place). Closing, they fade out first.",
+              "type": "number",
+              "min": 0,
+              "max": 0.95,
+              "step": 0.05,
+              "default": 0.55,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.goo",
+              "label": "Liquid reach",
+              "description": "How liquid the split looks: the notch and the pill stay joined by a stretching neck until they're half this far apart, and the corner where the pill leaves the notch is filled in. 0 = no liquid, two separate shapes. Keep it under twice the gap, or the two never come apart.",
+              "type": "number",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 14,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.gooInset",
+              "label": "Liquid inset",
+              "description": "How far inside the notch's and the pill's outlines the liquid starts, so its edge never peeks out beside theirs.",
+              "type": "number",
+              "min": 0,
+              "max": 4,
+              "step": 0.25,
+              "unit": "px",
+              "default": 1,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.gooStep",
+              "label": "Liquid detail",
+              "description": "Spacing of the points tracing the liquid's edge. Smaller is smoother and costs a little more while it moves.",
+              "type": "number",
+              "min": 0.25,
+              "max": 4,
+              "step": 0.25,
+              "unit": "px",
+              "default": 1,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.tintTop",
+              "label": "Card darkness (top)",
+              "description": "How dark the results card is at its very top, over the blurred screen behind it (Apple's: a faint shade, gone within a fifth of the card). 1 = solid black.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.32
+            },
+            {
+              "key": "search.panel.tintMiddle",
+              "label": "Card darkness (middle)",
+              "description": "How dark the results card is once the top's shade has faded (Card clears by).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.1
+            },
+            {
+              "key": "search.panel.tintMiddleAt",
+              "label": "Card clears by",
+              "description": "How far down the results card (a share of its height) the top's shade has faded to the middle's: Apple's card is clear glass almost at once.",
+              "type": "number",
+              "min": 0.01,
+              "max": 0.99,
+              "step": 0.01,
+              "unit": "",
+              "default": 0.18,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.tintBottom",
+              "label": "Card darkness (bottom)",
+              "description": "How dark the results card is at its bottom.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.08
+            },
+            {
+              "key": "search.panel.lift",
+              "label": "Card light veil",
+              "description": "A light veil over the results card: Apple's reads lighter than the screen beside it. 0 = none.",
+              "type": "number",
+              "min": 0,
+              "max": 0.5,
+              "step": 0.01,
+              "unit": "×",
+              "default": 0.05
+            },
+            {
+              "key": "search.panel.secondaryOpacity",
+              "label": "Secondary text",
+              "description": "How bright the grey lines in the results card are (a result's description, the chips' words): white at this opacity, so they stay readable over any background, like Apple's glass.",
+              "type": "number",
+              "min": 0.2,
+              "max": 1,
+              "step": 0.02,
+              "unit": "×",
+              "default": 0.62
+            },
+            {
+              "key": "search.panel.textShadow",
+              "label": "Text shadow",
+              "description": "A soft shadow under the results card's text and icons, so they stay readable on the clear glass over a light screen. 0 = none.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.35
+            },
+            {
+              "key": "search.panel.textShadowBlur",
+              "label": "Text shadow softness",
+              "description": "How soft that shadow is (0 = sharp, 1 = the softest).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "",
+              "default": 0.35,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.textShadowOffset",
+              "label": "Text shadow drop",
+              "description": "How far down that shadow falls.",
+              "type": "number",
+              "min": 0,
+              "max": 6,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1,
+              "advanced": true
+            },
+            {
+              "key": "search.panel.tintFrom",
+              "label": "Tint comes in by",
+              "description": "How far along its coming out the results card's tint is fully there (0-1): it fades in as the card comes out of the notch, so nothing dark flashes over a light screen.",
+              "type": "number",
+              "min": 0.01,
+              "max": 1,
+              "step": 0.05,
+              "unit": "",
+              "default": 0.6,
               "advanced": true
             }
           ]
@@ -7635,7 +8509,106 @@
               "max": 800,
               "step": 1,
               "unit": "px",
-              "default": 300
+              "default": 220
+            },
+            {
+              "key": "volume.height",
+              "label": "Height",
+              "description": "How tall the notch is for the volume pop-up. Apple's Mac island grows into a 50 px pill for it, reaching below the bar.",
+              "type": "integer",
+              "min": 28,
+              "max": 120,
+              "step": 1,
+              "unit": "px",
+              "default": 50
+            },
+            {
+              "key": "volume.segments",
+              "label": "Bar segments",
+              "description": "How many short dashes the level bar is made of (Apple's: 16). 0 = one continuous bar.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "",
+              "default": 16
+            },
+            {
+              "key": "volume.segmentGap",
+              "label": "Gap between segments",
+              "description": "The space between two dashes of the level bar (Apple's: under a point, so the dashes read as one segmented bar).",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "volume.segmentRadius",
+              "label": "Dash corners",
+              "description": "How round each dash's corners are (Apple's dashes are short bars with small corners, not pills).",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "volume.trackOpacity",
+              "label": "Unlit dashes",
+              "description": "How light the dashes past the level are (Apple's: a mid grey).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.35
+            },
+            {
+              "key": "volume.barHeight",
+              "label": "Bar thickness",
+              "description": "How thick the level bar's dashes are.",
+              "type": "integer",
+              "min": 2,
+              "max": 12,
+              "step": 1,
+              "unit": "px",
+              "default": 4
+            },
+            {
+              "key": "volume.edge",
+              "label": "Padding before the icon",
+              "description": "Space between the pill's left end and the icon (Apple's: 13).",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 13
+            },
+            {
+              "key": "volume.endEdge",
+              "label": "Padding after the bar",
+              "description": "Space between the bar's end and the pill's right end (Apple's: about 21, more than before the icon).",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 21
+            },
+            {
+              "key": "volume.gap",
+              "label": "Icon to bar",
+              "description": "Space between the icon and the bar (Apple's: 11).",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 11
             },
             {
               "key": "volume.iconSize",
@@ -7646,7 +8619,7 @@
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 20
+              "default": 21
             },
             {
               "key": "volume.icons",
@@ -7682,7 +8655,7 @@
               "label": "Show percentage",
               "description": "Show the volume as a number next to the bar.",
               "type": "boolean",
-              "default": true
+              "default": false
             },
             {
               "key": "volume.percentSize",
@@ -7770,7 +8743,106 @@
               "max": 800,
               "step": 1,
               "unit": "px",
-              "default": 300
+              "default": 220
+            },
+            {
+              "key": "brightness.height",
+              "label": "Height",
+              "description": "How tall the notch is for the brightness pop-up. Apple's Mac island grows into a 50 px pill for it, reaching below the bar.",
+              "type": "integer",
+              "min": 28,
+              "max": 120,
+              "step": 1,
+              "unit": "px",
+              "default": 50
+            },
+            {
+              "key": "brightness.segments",
+              "label": "Bar segments",
+              "description": "How many short dashes the level bar is made of (Apple's: 16). 0 = one continuous bar.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "",
+              "default": 16
+            },
+            {
+              "key": "brightness.segmentGap",
+              "label": "Gap between segments",
+              "description": "The space between two dashes of the level bar (Apple's: under a point, so the dashes read as one segmented bar).",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "brightness.segmentRadius",
+              "label": "Dash corners",
+              "description": "How round each dash's corners are (Apple's dashes are short bars with small corners, not pills).",
+              "type": "number",
+              "min": 0,
+              "max": 10,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "brightness.trackOpacity",
+              "label": "Unlit dashes",
+              "description": "How light the dashes past the level are (Apple's: a mid grey).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.35
+            },
+            {
+              "key": "brightness.barHeight",
+              "label": "Bar thickness",
+              "description": "How thick the level bar's dashes are.",
+              "type": "integer",
+              "min": 2,
+              "max": 12,
+              "step": 1,
+              "unit": "px",
+              "default": 4
+            },
+            {
+              "key": "brightness.edge",
+              "label": "Padding before the icon",
+              "description": "Space between the pill's left end and the icon (Apple's: 13).",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 13
+            },
+            {
+              "key": "brightness.endEdge",
+              "label": "Padding after the bar",
+              "description": "Space between the bar's end and the pill's right end (Apple's: about 21, more than before the icon).",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 21
+            },
+            {
+              "key": "brightness.gap",
+              "label": "Icon to bar",
+              "description": "Space between the icon and the bar (Apple's: 11).",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 11
             },
             {
               "key": "brightness.iconSize",
@@ -7781,7 +8853,7 @@
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 22
+              "default": 21
             },
             {
               "key": "brightness.icons",
@@ -7811,7 +8883,7 @@
               "label": "Show percentage",
               "description": "Show the brightness percentage at the right of the bar.",
               "type": "boolean",
-              "default": true
+              "default": false
             },
             {
               "key": "brightness.percentSize",
@@ -7987,6 +9059,84 @@
               "type": "integer",
               "step": 1,
               "unit": "px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "micInUse",
+      "title": "Microphone in use",
+      "description": "While an app records from the microphone (a call, a recorder), the notch says so in orange, like Apple's privacy capsule. With music playing too, one of them goes to a small bubble beside the notch.",
+      "groups": [
+        {
+          "id": "behavior",
+          "title": "Behavior",
+          "description": "",
+          "settings": [
+            {
+              "key": "micInUse.enabled",
+              "label": "Show it",
+              "description": "Show in the notch when an app is recording from the microphone.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "micInUse.ignore",
+              "label": "Apps left out",
+              "description": "Apps that listen without it being worth showing, by name (their Pipewire application name or program). cava draws the music's bars from the sound playing, so it always listens while music plays.",
+              "type": "stringList",
+              "default": [
+                "cava",
+                "pavucontrol",
+                "PulseAudio Volume Control",
+                "quickshell",
+                "easyeffects",
+                "Peak detect"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "layout",
+          "title": "Layout",
+          "description": "",
+          "settings": [
+            {
+              "key": "micInUse.width",
+              "label": "Width",
+              "description": "How wide the notch is while an app records (the glyph at the left, the dot at the right).",
+              "type": "integer",
+              "min": 40,
+              "max": 300,
+              "step": 1,
+              "unit": "px",
+              "default": 96
+            },
+            {
+              "key": "micInUse.icon",
+              "label": "Glyph",
+              "description": "The microphone glyph.",
+              "type": "icon",
+              "default": "mic.svg"
+            },
+            {
+              "key": "micInUse.color",
+              "label": "Color",
+              "description": "Its color: orange, like Apple's microphone-in-use indicator.",
+              "type": "color",
+              "default": "#ff9f0a"
+            },
+            {
+              "key": "micInUse.dotSize",
+              "label": "Dot size",
+              "description": "The recording dot at the notch's right end.",
+              "type": "integer",
+              "min": 2,
+              "max": 20,
+              "step": 1,
+              "unit": "px",
+              "default": 7
             }
           ]
         }
@@ -8626,7 +9776,7 @@
               "max": 400,
               "step": 1,
               "unit": "px",
-              "default": 140
+              "default": 110
             },
             {
               "key": "nowPlaying.height",
@@ -8637,7 +9787,7 @@
               "max": 80,
               "step": 1,
               "unit": "px",
-              "default": 32
+              "default": 28
             },
             {
               "key": "nowPlaying.coverInset",
@@ -8669,7 +9819,7 @@
               "max": 30,
               "step": 1,
               "unit": "px",
-              "default": 14
+              "default": 12
             },
             {
               "key": "nowPlaying.noteScale",
@@ -8691,7 +9841,7 @@
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 12
+              "default": 10
             }
           ]
         },
@@ -8745,6 +9895,17 @@
               "step": 1,
               "unit": "px",
               "default": 344
+            },
+            {
+              "key": "notifications.position",
+              "label": "Where banners appear",
+              "description": "\"center\": under the notch, coming out of it and going back into it, like Apple's Mac island (notifications are \"at the top center\" since macOS 27). \"right\": at the top right under the bar, sliding in from the screen's edge, the older macOS way. The history stays under the clock either way.",
+              "type": "string",
+              "choices": [
+                "center",
+                "right"
+              ],
+              "default": "center"
             },
             {
               "key": "notifications.padding",
@@ -8868,7 +10029,7 @@
             {
               "key": "notifications.edgeWidth",
               "label": "Edge",
-              "description": "The hairline around a card (0 = none).",
+              "description": "The hairline around a card (0 = none). Only with the glass edge off (glass.rim.width 0): otherwise the surface has Apple's glass edge instead.",
               "type": "number",
               "min": 0,
               "max": 4,
@@ -8879,7 +10040,7 @@
             {
               "key": "notifications.edgeOpacity",
               "label": "Edge strength",
-              "description": "How visible it is.",
+              "description": "How visible it is. Only with the glass edge off (glass.rim.width 0): otherwise the surface has Apple's glass edge instead.",
               "type": "number",
               "min": 0,
               "max": 1,
@@ -9464,12 +10625,23 @@
             {
               "key": "notifications.arrive",
               "label": "Arrival",
-              "description": "How a card slides in from the right, and how the others make room.",
+              "description": "How a new banner arrives: out of the notch, down to its place (position \"center\"; the island's own grow spring by default), or in from the screen's right edge (\"right\"). Lower damping bounces more.",
               "type": "spring",
               "default": {
-                "response": 0.55,
-                "dampingFraction": 0.86
+                "response": 0.37,
+                "dampingFraction": 0.75
               }
+            },
+            {
+              "key": "notifications.birthScale",
+              "label": "Size coming out",
+              "description": "How small a banner is as it comes out of the notch (position \"center\"), before it springs to its full size under it.",
+              "type": "number",
+              "min": 0.05,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.3
             },
             {
               "key": "notifications.leaveDuration",
@@ -9672,24 +10844,81 @@
             {
               "key": "notifications.center.fade",
               "label": "Opening",
-              "description": "How long the center takes to appear or go.",
+              "description": "How long the center stays on screen after it closes, while its pieces are drawn back into the clock (keep it at least notifications.center.pop.retract).",
               "type": "integer",
               "min": 0,
               "max": 1000,
               "step": 10,
               "unit": "ms",
-              "default": 240
+              "default": 260
             },
             {
-              "key": "notifications.center.drop",
-              "label": "Drop",
-              "description": "How far the center slides down as it appears.",
+              "key": "notifications.center.pop.from",
+              "label": "Pieces pop from",
+              "description": "How small each piece of the notification center (its chips, each notification) is as it comes out of the bar's clock, growing around the clock's point to its place, like Control Center's pieces.",
+              "type": "number",
+              "min": 0.05,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.3
+            },
+            {
+              "key": "notifications.center.pop.spring",
+              "label": "Pieces spring",
+              "description": "How the center's pieces spring out of the clock. The island's grow spring by default; lower damping bounces more.",
+              "type": "spring",
+              "default": {
+                "response": 0.37,
+                "dampingFraction": 0.75
+              },
+              "advanced": true
+            },
+            {
+              "key": "notifications.center.pop.stagger",
+              "label": "Stagger",
+              "description": "How much later a piece comes out for every 100 px it is from the clock: the nearest first, cascading down.",
               "type": "integer",
               "min": 0,
-              "max": 100,
+              "max": 60,
               "step": 1,
-              "unit": "px",
-              "default": 16
+              "unit": "ms",
+              "default": 12
+            },
+            {
+              "key": "notifications.center.pop.retract",
+              "label": "Drawn back in",
+              "description": "How long the pieces take to be drawn back into the clock when the center closes (no bounce).",
+              "type": "integer",
+              "min": 50,
+              "max": 800,
+              "step": 10,
+              "unit": "ms",
+              "default": 220
+            },
+            {
+              "key": "notifications.center.pop.fadeBy",
+              "label": "Visible by",
+              "description": "How far along its pop a piece is fully visible.",
+              "type": "number",
+              "min": 0.05,
+              "max": 1,
+              "step": 0.05,
+              "unit": "",
+              "default": 0.35,
+              "advanced": true
+            },
+            {
+              "key": "notifications.center.pop.blurAbove",
+              "label": "Blur once",
+              "description": "How far along its pop a piece is before niri blurs behind it (the blur can't grow with it).",
+              "type": "number",
+              "min": 0.5,
+              "max": 1,
+              "step": 0.01,
+              "unit": "",
+              "default": 0.97,
+              "advanced": true
             },
             {
               "key": "notifications.center.overhang",

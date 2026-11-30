@@ -20,6 +20,10 @@ Item {
     readonly property color iconColor: tint
     // 0 - 1; defaults to the real level
     property real level: Sys.battery.level
+    // the nub at the right end; off while a badge (the bolt, the plus) takes its place, like Material's
+    // battery_android_bolt / _plus: the body alone (bar.battery.bodyIcon, the same drawing without it)
+    property bool nub: true
+    readonly property string glyphName: nub ? icon.icon : icon.bodyIcon
 
     // the body, in viewBox units: the widest subpath of the icon (whole viewBox if it can't be told).
     // Only used to snap its top and bottom to pixels.
@@ -83,7 +87,7 @@ Item {
         id: batBase
 
         visible: false
-        name: battery.icon.icon
+        name: battery.glyphName
         fixedScale: battery.k
         width: battery.icon.size
         height: battery.height
@@ -104,7 +108,7 @@ Item {
 
         Icon {
             x: batBase.width
-            name: battery.icon.icon
+            name: battery.glyphName
             color: battery.iconColor
             fixedScale: battery.k
 
@@ -124,7 +128,7 @@ Item {
 
         Icon {
             x: -battery.fillEnd
-            name: battery.icon.icon
+            name: battery.glyphName
             color: battery.iconColor
             fixedScale: battery.k
 

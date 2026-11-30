@@ -98,16 +98,20 @@ IslandMode {
             CutoutBadge {
                 id: boltCut
                 height: parent.height
+                // one color with the battery, like Material's battery_android_bolt
+                color: alertBattery.tint
                 shown: mode.layout.bolt && mode.swept && !mode.full
                 centered: true
                 icon: battery.badge.chargingIcon
                 size: battery.badge.chargingSize
-                overhangX: size / 2 + battery.badge.offset
+                overhangX: size / 2 + battery.badge.chargingOffset
                 gap: battery.badge.gap
                 contentWidth: Config.bar.battery.size
                 contentHeight: alertBattery.drawnHeight
                 Battery {
                     id: alertBattery
+                    // the bolt takes the nub's place
+                    nub: !boltCut.shown
                     level: mode.fill
                 }
             }

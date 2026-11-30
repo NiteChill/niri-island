@@ -27,7 +27,8 @@ Rectangle {
     }
 
     width: parent ? parent.width : 0
-    radius: Config.corner("row", height)
+    // concentric with the menu card's corner (corners.dropdown), panel.padding inside it
+    radius: Config.inner(Config.corner("dropdown", Config.panel.width), Config.panel.padding, height)
     color: palette.windowText
     opacity: shown ? Config.panel.list.selectedOpacity : 0
     visible: opacity > 0

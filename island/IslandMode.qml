@@ -36,6 +36,15 @@ Item {
     // the island may be smaller than island.minWidth / the pop-ups' height for this mode (the resting
     // notch, the music, the drop zone)
     property bool belowMinimum: false
+    // the island's fill fading down its height while this mode is active: [position, opacity] pairs from top
+    // (0) to bottom (1), up to 8 (Apple's Spotlight field: solid where the camera is, glass at its bottom).
+    // Empty = one solid fill (Island eases between the two)
+    property var fillStops: []
+    // the island is a full pill while this mode is active, whatever its height (Apple's Spotlight field);
+    // Island eases into it over island.cornerMorph
+    property bool pill: false
+    // the island gets a glass edge while this mode is active (widgets/GlassRim: Apple's Spotlight field)
+    property bool glassRim: false
 
     // ---- keyboard ----
     // item that gets keyboard focus while this mode is open (null = the mode doesn't use the keyboard).

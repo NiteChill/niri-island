@@ -4,20 +4,22 @@ import "../services"
 import "../island"
 import "../widgets"
 
-// Island mode (an activity, put up by Activity): screen brightness. A LevelRow: a sun that turns as the level
-// rises, a level bar you can drag or scroll (bumps at the ends), and the percentage. As tall as the
-// resting island, so the island only widens. Not shown while quick settings is (it has the same row).
+// Island mode (an activity, put up by Activity): screen brightness, like Apple's Mac island HUD: the notch
+// grows into a brightness.width x brightness.height pill with a sun at the left (it turns as the level rises)
+// and the level as brightness.segments short dashes (drag or scroll them; they bump at the ends). No
+// percentage by default (brightness.showPercent). Not shown while quick settings is (it has the same row).
 IslandMode {
     id: mode
 
     readonly property var layout: Config.brightness
 
     implicitWidth: layout.width
-    implicitHeight: island ? island.restHeight : 0
+    implicitHeight: layout.height
 
     LevelRow {
-        x: Config.activity.edge
-        width: mode.implicitWidth - 2 * Config.activity.edge
+        x: mode.layout.edge
+        width: mode.implicitWidth - mode.layout.edge - mode.layout.endEdge
+        gap: mode.layout.gap
         anchors.verticalCenter: parent.verticalCenter
         kind: "brightness"
         live: mode.hasAppeared
@@ -25,5 +27,10 @@ IslandMode {
         iconSize: mode.layout.iconSize
         showValue: mode.layout.showPercent
         valueSize: mode.layout.percentSize
+        barHeight: mode.layout.barHeight
+        segments: mode.layout.segments
+        segmentGap: mode.layout.segmentGap
+        segmentRadius: mode.layout.segmentRadius
+        trackOpacity: mode.layout.trackOpacity
     }
 }

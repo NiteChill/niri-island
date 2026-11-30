@@ -13,7 +13,8 @@ import "../widgets"
 //    focused app's name (bar.appName: a menu of what to do with its window), then the workspaces of this
 //    screen as dots (bar.workspaces: the active one a longer pill; a click on a dot goes there, a click
 //    elsewhere on them opens niri's overview)
-//  - right: the apps' tray icons (bar.tray), then Wi-Fi, battery, quick settings and the clock,
+//  - right: the apps' tray icons (bar.tray), then battery, Wi-Fi, quick settings and the clock (macOS's
+//    order; sizes and spacing measured on Apple's menu bar, 2026-11-30),
 //    each opening its dropdown under it (BarItem; anchorFor tells the dropdown where). The clock's is the
 //    calendar with the notification center under it; a dot by the clock = new notifications
 // The notch sits in the middle (shell.qml), over the bar. With bar.hideInFullscreen, a fullscreen window
@@ -77,7 +78,10 @@ Item {
         onTriggered: bar.revealed = false
     }
     // where a dropdown hangs: the middle of its bar item, in the bar's coordinates (-1 = not from the bar)
+    // (it reads the rows' widths, so a binding calling it follows the items when they shift: a tray icon
+    // coming or going, the clock's dot: the open dropdown and Control Center slide along)
     function anchorFor(name) {
+        const layoutWidth = leftRow.width + rightRow.width;
         const items = {
             "system": logoItem,
             "app": appItem,
@@ -189,22 +193,19 @@ Item {
     palette.windowText: Config.colors.text
     palette.placeholderText: Config.colors.secondary
 
-    opacity: hidden ? 0 : 1
-    visible: opacity > 0
-    Behavior on opacity {
+    // Hiding slides it up through the screen's top edge, like the macOS menu bar over a fullscreen app;
+    // only its shade (which reaches below it) fades. Fading the whole bar as it moved read as it simply
+    // vanishing (2026-12-01, measured: 58 % faded after 22 of its 38 px), the user: "it just disappears".
+    property real shownLevel: hidden ? 0 : 1
+    Behavior on shownLevel {
         NumberAnimation {
             duration: Config.bar.hideDuration
             easing.type: Easing.OutCubic
         }
     }
+    visible: shownLevel > 0
     transform: Translate {
-        y: bar.hidden ? -Config.bar.height : 0
-        Behavior on y {
-            NumberAnimation {
-                duration: Config.bar.hideDuration
-                easing.type: Easing.OutCubic
-            }
-        }
+        y: -(1 - bar.shownLevel) * Config.bar.height
     }
 
     // ---- the gradient behind it all ----
@@ -215,6 +216,8 @@ Item {
         id: shade
         width: parent.width
         height: Config.bar.gradient.height
+        // (it reaches below the bar: sliding up by the bar's height would leave it hanging, so it fades)
+        opacity: bar.shownLevel
         function at(p) {
             return Qt.alpha(Config.bar.gradient.color, Config.bar.gradient.opacity * Math.pow(1 - p, Config.bar.gradient.curve));
         }
@@ -434,29 +437,6 @@ Item {
         }
 
         BarItem {
-            id: wifiItem
-            onWantsOpen: bar.aimTo(dropdown)
-            onLeftItem: bar.aimCancel(dropdown)
-            dropdown: "wifi"
-            shown: Config.bar.wifi.show
-            Item {
-                width: Config.bar.wifi.size
-                height: parent.height
-                Wifi {
-                    visible: Sys.wifi.enabled
-                    level: Sys.wifi.connected ? Sys.wifi.bars : 0
-                }
-                Icon {
-                    visible: !Sys.wifi.enabled
-                    anchors.centerIn: parent
-                    width: Config.bar.wifi.size
-                    height: Config.bar.wifi.size
-                    name: Config.bar.wifi.offIcon
-                    color: Config.colors.text
-                }
-            }
-        }
-        BarItem {
             id: batteryItem
             onWantsOpen: bar.aimTo(dropdown)
             onLeftItem: bar.aimCancel(dropdown)
@@ -479,7 +459,10 @@ Item {
                 // like the iPhone: charging = a bolt, power saver = a plus, cut into the battery's right end
                 // (bar.battery.badge); the bolt wins when both
                 CutoutBadge {
+                    id: barBadge
                     readonly property var cfg: Config.bar.battery.badge
+                    // one color with the battery, like Material's battery_android_bolt / _plus
+                    color: barBattery.tint
                     readonly property bool bolt: cfg.charging && Sys.battery.charging
                     readonly property bool plus: cfg.saver && Sys.battery.profile === "powerSaver"
                     anchors.verticalCenter: parent.verticalCenter
@@ -489,14 +472,39 @@ Item {
                     centered: true
                     icon: bolt ? cfg.chargingIcon : cfg.saverIcon
                     size: bolt ? cfg.chargingSize : cfg.saverSize
-                    overhangX: size / 2 + cfg.offset
+                    overhangX: size / 2 + (bolt ? cfg.chargingOffset : cfg.saverOffset)
                     gap: cfg.gap
                     contentWidth: Config.bar.battery.size
                     contentHeight: barBattery.drawnHeight
                     Battery {
                         id: barBattery
+                        // the badge takes the nub's place
+                        nub: !barBadge.shown
                         tint: Config.bar.battery.colored ? Sys.battery.color : Config.colors.text
                     }
+                }
+            }
+        }
+        BarItem {
+            id: wifiItem
+            onWantsOpen: bar.aimTo(dropdown)
+            onLeftItem: bar.aimCancel(dropdown)
+            dropdown: "wifi"
+            shown: Config.bar.wifi.show
+            Item {
+                width: Config.bar.wifi.size
+                height: parent.height
+                Wifi {
+                    visible: Sys.wifi.enabled
+                    level: Sys.wifi.connected ? Sys.wifi.bars : 0
+                }
+                Icon {
+                    visible: !Sys.wifi.enabled
+                    anchors.centerIn: parent
+                    width: Config.bar.wifi.size
+                    height: Config.bar.wifi.size
+                    name: Config.bar.wifi.offIcon
+                    color: Config.colors.text
                 }
             }
         }

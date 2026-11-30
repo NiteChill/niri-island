@@ -30,6 +30,10 @@ import Quickshell.Io
 //  - Hovering the notch pauses the shown activity's timer; leaving resumes it with at least
 //    island.leaveDelay left.
 //  - Powering off / restarting clears everything: the island says goodbye (see "goodbye" below).
+// Two at once (Apple's "minimal" presentation, 2026-11-30): activities that run with no end (the music, the
+// microphone in use) are live. While the notch shows one and another is running, that one sits beside the
+// notch in a small bubble (`bubble`, IslandBubble in shell.qml): two at most. Anything else covering the
+// notch (an alert, a panel) folds the bubble back into it; it buds off again afterwards.
 // Notifications don't use the notch: they drop under it as cards (Inbox, surfaces/NotificationStack).
 //
 // IPC (bind keys in niri):  qs ipc call osd volume up|down|mute   qs ipc call osd mic mute
@@ -41,6 +45,8 @@ Singleton {
     // the activity shown: { key, kind, cls, timeout, data, seq, since (ms, when it first came) } or null.
     // `kind` = the notch mode's name ("volume", "media", "nowPlaying"...); null = the notch at rest.
     property var current: null
+    // the second live activity, shown in the bubble beside the notch (same shape as `current`), or null
+    property var bubble: null
     // the panel grown out of the notch ("media", or "" = none), shown or covered by something more important
     readonly property string panel: _panel
     // the notch is showing that panel right now (not covered)
@@ -249,7 +255,19 @@ Singleton {
             }
         }
         current = best;
+        // the bubble: the best other live activity, while the notch itself shows a live one
+        let second = null;
+        if (best && _isLive(best))
+            for (const i of _items)
+                if (i !== best && _isLive(i) && (!second || _rank(i.cls) < _rank(second.cls)))
+                    second = i;
+        if (!second || !bubble || bubble.key !== second.key || bubble.data !== second.data)
+            bubble = second;
         _resume();
+    }
+    // runs with no end (no timeout), and isn't something opened, dropped or the goodbye
+    function _isLive(i) {
+        return i.timeout === 0 && i.cls !== "panel" && i.cls !== "drop" && i.cls !== "goodbye";
     }
 
     // ---- timer of the shown activity ----
@@ -440,7 +458,21 @@ Singleton {
         }
     }
 
+    // ---- the microphone in use (micInUse): an app recording (Sys.micUsers), like Apple's orange capsule.
+    // Live (no end) while any app records; the names ride in its data ----
+    function _checkMic() {
+        const users = Sys.micUsers;
+        if (!Config.micInUse.enabled || users.length === 0) {
+            dismiss("micInUse");
+            return;
+        }
+        const old = _items.find(i => i.key === "micInUse");
+        if (!old || JSON.stringify(old.data.users) !== JSON.stringify(users))
+            show("micInUse", "micInUse", "micInUse", { "users": users }, 0);
+    }
+
     Component.onCompleted: {
+        _checkMic();
         _checkMedia();
         _checkBattery();
         _checkWifi();
@@ -456,6 +488,9 @@ Singleton {
         }
         function onAudioChanged() {
             root._checkHeadphones();
+        }
+        function onMicUsersChanged() {
+            root._checkMic();
         }
         function onMediaChanged() {
             root._checkMedia();

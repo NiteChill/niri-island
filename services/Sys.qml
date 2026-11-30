@@ -1409,6 +1409,34 @@ Singleton {
         objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]
     }
 
+    // ---- who's recording: the apps with an audio input stream open (a call, a recorder), like Apple's orange
+    // mic capsule. Pipewire tells us when streams come and go (no polling); names from the stream's
+    // application.name (tracked, or a stream's properties stay empty), micInUse.ignore left out (our own
+    // sound bars' cava listens all the time music plays). Replaced only when the list of names changes.
+    property var micUsers: []
+    readonly property var _inputStreams: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink && n.audio)
+    PwObjectTracker {
+        objects: root._inputStreams
+    }
+    function _streamName(n) {
+        const p = n.properties || {};
+        return p["application.name"] || p["application.process.binary"] || n.description || n.name || "";
+    }
+    readonly property string _micUsersSignature: {
+        const ignore = (Config.micInUse.ignore || []).map(s => s.toLowerCase());
+        const names = [];
+        for (const n of _inputStreams) {
+            const p = n.properties || {};
+            const name = _streamName(n);
+            const keys = [name, p["application.process.binary"] || "", n.name || ""].map(s => s.toLowerCase());
+            if (name === "" || keys.some(k => k !== "" && ignore.indexOf(k) >= 0) || names.indexOf(name) >= 0)
+                continue;
+            names.push(name);
+        }
+        return JSON.stringify(names.sort());
+    }
+    on_MicUsersSignatureChanged: micUsers = JSON.parse(_micUsersSignature)
+
     // A node's volume = its loudest channel. Pipewire's `volume` is the channels' average, and setting
     // it gives every channel the same level: that erased the left / right balance set in the settings
     // app (and the average sinks as the balance moves). So read the loudest channel, and change the

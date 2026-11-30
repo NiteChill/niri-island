@@ -208,7 +208,9 @@ IslandMode {
     // still searching (on, nothing found yet): one grey line where the list goes
     readonly property bool searching: wifiOn && networks.length === 0
     implicitWidth: Config.panel.width
-    implicitHeight: 2 * Config.panel.padding + Config.panel.header.height + (listShown ? Config.panel.listGap + viewHeight : searching ? Config.panel.listGap + rowsLook.rowHeight : 0)
+    // + a separator and "Wi-Fi Settings…" at the bottom, like macOS's menu
+    readonly property real footerHeight: Config.panel.menu.separatorHeight + rowsLook.rowHeight
+    implicitHeight: 2 * Config.panel.padding + Config.panel.header.height + (listShown ? Config.panel.listGap + viewHeight : searching ? Config.panel.listGap + rowsLook.rowHeight : 0) + footerHeight
 
     // fixed-size content box, pinned to the top so nothing slides while the island grows
     Item {
@@ -263,7 +265,7 @@ IslandMode {
                 required property bool connected
                 required property bool connecting
                 required property bool failed
-                readonly property color tint: connected ? Config.colors.accent : palette.windowText
+                readonly property color tint: palette.windowText
                 readonly property bool asking: mode.asking !== "" && mode.asking === name
 
                 width: list.width
@@ -274,18 +276,24 @@ IslandMode {
                     width: parent.width
                     height: mode.rowsLook.rowHeight
 
-                    // signal, like the bar's icon: all bars dimmed, the real ones bright on top
-                    Wifi {
+                    // the signal in a round badge (macOS Tahoe), filled blue while connected: all bars dimmed,
+                    // the real ones bright on top, like the bar's icon
+                    RowBadge {
                         id: bars
                         x: mode.rowsLook.rowPadding
-                        height: size
-                        size: mode.rowsLook.iconSize
-                        level: row.level + 1
-                        tint: row.tint
+                        anchors.verticalCenter: parent.verticalCenter
+                        on: row.connected
+                        Wifi {
+                            anchors.centerIn: parent
+                            height: size
+                            size: mode.rowsLook.badgeGlyph
+                            level: row.level + 1
+                            tint: bars.glyphColor
+                        }
                     }
                     StyledText {
                         anchors.left: bars.right
-                        anchors.leftMargin: mode.rowsLook.rowPadding
+                        anchors.leftMargin: mode.rowsLook.badgeGap
                         anchors.right: trailing.left
                         anchors.rightMargin: mode.rowsLook.rowPadding
                         anchors.verticalCenter: parent.verticalCenter
@@ -318,7 +326,7 @@ IslandMode {
                         }
                         Icon {
                             anchors.verticalCenter: parent.verticalCenter
-                            visible: row.connected
+                            visible: row.connected && mode.rowsLook.showCheck
                             width: mode.rowsLook.checkSize
                             height: mode.rowsLook.checkSize
                             name: mode.rowsLook.checkIcon
@@ -401,6 +409,17 @@ IslandMode {
                     }
                 }
             }
+        }
+
+        // the bottom: a separator, then "Wi-Fi Settings…" (the Settings app's page), like macOS's menu
+        SettingsRow {
+            id: settingsRow
+            anchors.bottom: parent.bottom
+            text: mode.layout.settingsText
+            command: mode.layout.settingsCommand
+        }
+        MenuSeparator {
+            anchors.bottom: settingsRow.top
         }
     }
 }

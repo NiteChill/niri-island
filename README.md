@@ -54,7 +54,7 @@ one up to put it away (it stays in the history), right to delete it. Click the c
 again under the calendar, new and old (they're kept across reboots). Clicking one brings up the window
 that sent it. Screenshots arrive as a card with the picture; take several and they pile up on it.
 
-Its font, Allo, comes with it: nothing to install. Everything you can see is a setting: sizes, colours,
+Its font, Inter, comes with it: nothing to install. Everything you can see is a setting: sizes, colours,
 corners, springs, timings, icons, texts. `config/schema.json` describes every one of them; your choices
 go in `config/config.jsonc`.
 
@@ -148,4 +148,4 @@ range). After editing, `python3 tools/check-config.py` checks the file.
 ## Licence
 
 GNU General Public License v3.0 or later: see `LICENSE`. The icons are Material Symbols (Apache-2.0)
-and the font is Allo (SIL Open Font License 1.1): see `THIRD-PARTY.md`.
+and the fonts are Inter and Allo (SIL Open Font License 1.1): see `THIRD-PARTY.md`.

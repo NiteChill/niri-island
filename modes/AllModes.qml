@@ -56,6 +56,11 @@ Item {
     HeadphonesMode {
         name: "headphones"
     }
+    // live activities (no end): an app recording, the music playing. With both, one is here and the
+    // other in the bubble beside the notch (IslandBubble in shell.qml)
+    MicInUseMode {
+        name: "micInUse"
+    }
     NowPlayingMode {
         name: "nowPlaying"
     }

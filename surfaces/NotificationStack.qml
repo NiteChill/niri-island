@@ -5,11 +5,14 @@ import QtQuick
 import "../services"
 import "../widgets"
 
-// The notifications (Inbox), as cards in the light / dark theme, the macOS way:
-//  - banners, at the top right under the bar (shell.qml places the stack there): a new one slides in
-//    from the screen's right edge, newest on top; the others make room, springing down
-//    (notifications.maxVisible at once). Each leaves after its time, sliding back out to the right (Inbox
-//    keeps it for the center); swiping it right sends it away at once.
+// The notifications (Inbox), as frosted cards:
+//  - banners, under the notch (notifications.position "center", Apple's Mac island: notifications come
+//    "at the top center" since macOS 27): a new one comes out of the island, born small at its middle
+//    (notifications.birthScale; the notch is drawn above the cards, so it hides it) and springing down to
+//    its place on the island's own grow spring (notifications.arrive); newest on top, the others make
+//    room, springing down (notifications.maxVisible at once). Each goes back up into the island after its
+//    time (Inbox keeps it for the center). "right": the older macOS way, at the top right, sliding in
+//    from the screen's edge and back out to it. Swiping one right deletes it, up takes it off the screen.
 //  - the center (Activity.center: it comes with the calendar, a click on the clock): under the calendar's
 //    card, as wide as it: a header of two chips in the cards' color ("Notifications", Clear all), then
 //    every notification in two groups under small chips, NEW (since the center was last closed) and OLD;
@@ -25,17 +28,25 @@ Item {
         property alias label: chipLabel
         // a Translate moving it from above (the center's drop-in), for the blur behind it
         property real shiftY: 0
+        // how far along its pop out of the clock it is (the blur waits until it's whole: it can't scale)
+        property real popValue: 1
         width: chipLabel.implicitWidth + 2 * Config.notifications.center.chipPadding
         height: Config.notifications.center.headerHeight
         radius: Config.corner("pill", height)
         color: Config.frosted(Config.theme.card)
-        border.width: Config.notifications.edgeWidth
+        // Apple's glass edge (GlassRim) like every frosted surface; the flat hairline only with it off
+        border.width: Config.glass.rim.width > 0 ? 0 : Config.notifications.edgeWidth
         border.color: Qt.alpha(Config.theme.border, Config.notifications.edgeOpacity)
         Frost {
             width: parent.width
             height: parent.height
             radius: parent.radius
             dy: parent.shiftY
+            active: parent.popValue >= Config.notifications.center.pop.blurAbove
+        }
+        GlassRim {
+            anchors.fill: parent
+            radius: parent.radius
         }
         StyledText {
             id: chipLabel
@@ -67,8 +78,10 @@ Item {
     // the calendar's card, in the window: the center hangs under it
     property rect under: Qt.rect(0, 0, 0, 0)
     property real windowHeight: 0
+    // the notch's middle, in the window: where banners come out of (position "center")
+    property point source: Qt.point(0, 0)
     readonly property var layout: Config.notifications
-
+    readonly property bool fromIsland: layout.position === "center"
     width: layout.width
     // as tall as the cards on screen: the hover below (which pauses their time) only feels the pointer
     // inside this item, and with no height it never did (cards vanished under the pointer)
@@ -173,14 +186,41 @@ Item {
         // from past the screen's right edge (the stack's right edge is notifications.margin from it)
         readonly property real outside: stack.width + stack.layout.margin + stack.layout.shadow.blur
         // (the card's own required `uid` takes the row's)
-        delegate: NotificationCard {}
-        add: Transition {
+        delegate: NotificationCard {
+            fromIsland: stack.fromIsland
+            transformOrigin: Item.Top
+        }
+        add: stack.fromIsland ? fromIslandAdd : fromSideAdd
+        Transition {
+            id: fromSideAdd
             SpringAnimation {
                 property: "x"
                 from: banners.outside
                 spring: Config.spring(stack.layout.arrive).spring
                 damping: Config.spring(stack.layout.arrive).damping
                 epsilon: 0.5
+            }
+        }
+        // out of the island: from its middle (its top edge there, scaled to birthScale around it), down to
+        // its place and its size on one spring
+        Transition {
+            id: fromIslandAdd
+            ParallelAnimation {
+                SpringAnimation {
+                    property: "y"
+                    from: stack.source.y - stack.y
+                    spring: Config.spring(stack.layout.arrive).spring
+                    damping: Config.spring(stack.layout.arrive).damping
+                    epsilon: 0.5
+                }
+                SpringAnimation {
+                    property: "scale"
+                    from: stack.layout.birthScale
+                    to: 1
+                    spring: Config.spring(stack.layout.arrive).spring
+                    damping: Config.spring(stack.layout.arrive).damping
+                    epsilon: 0.002
+                }
             }
         }
         displaced: Transition {
@@ -193,6 +233,13 @@ Item {
     }
 
     // ---- the center ----
+    // Its pieces pop out of the bar's clock (Liquid Glass: a menu "pops open" out of its button; 2026-12-01,
+    // like Control Center's), each on its own: the two header chips, then each row (its NEW / OLD chip and
+    // its card), the nearest first (notifications.center.pop.*: PopIn), and are drawn back into it on
+    // closing. The calendar's card above them pops out of the same clock (Dropdown).
+    // the clock's middle, in the window (shell.qml)
+    property point iconPoint: Qt.point(0, 0)
+    readonly property var popLook: layout.center.pop
     property real centerPresence: Activity.center ? 1 : 0
     Behavior on centerPresence {
         NumberAnimation {
@@ -201,7 +248,7 @@ Item {
         }
     }
     // what the center's drop-in Translate adds (the blur behind its cards and chips follows it: Frost)
-    readonly property real centerShift: (centerPresence - 1) * layout.center.drop
+    readonly property real centerShift: 0
     // where it was last shown (kept while it fades out, the card being gone already)
     property rect _under: Qt.rect(0, 0, 0, 0)
     onUnderChanged: if (under.width > 0)
@@ -212,12 +259,8 @@ Item {
         x: stack._under.x + stack._under.width - width - stack.x
         y: stack._under.y + stack._under.height + stack.layout.center.gapAbove - stack.y
         height: Math.min(stack.windowHeight - stack._under.y - stack._under.height - stack.layout.center.gapAbove - stack.layout.center.bottomMargin, header.height + stack.layout.gap + list.contentHeight)
+        // (shown until its pieces are drawn back in: centerPresence lasts center.fade)
         visible: stack.centerPresence > 0
-        opacity: stack.centerPresence
-        // it comes down from the notch
-        transform: Translate {
-            y: stack.centerShift
-        }
 
         // the header: two chips in the cards' color, the title at the left, Clear all at the right
         Item {
@@ -228,11 +271,47 @@ Item {
                 shiftY: stack.centerShift
                 text: stack.layout.center.title
                 label.font.weight: Config.panel.header.titleWeight
+                PopIn {
+                    id: titlePop
+                    shown: Activity.center
+                    source: stack.iconPoint
+                    from: stack.popLook.from
+                    spring: stack.popLook.spring
+                    stagger: stack.popLook.stagger
+                    retract: stack.popLook.retract
+                    fadeBy: stack.popLook.fadeBy
+                }
+                popValue: titlePop.value
+                opacity: titlePop.popOpacity
+                transform: Scale {
+                    origin.x: titlePop.origin.x
+                    origin.y: titlePop.origin.y
+                    xScale: titlePop.popScale
+                    yScale: titlePop.popScale
+                }
             }
             Chip {
                 id: clearChip
                 shiftY: stack.centerShift
                 visible: Inbox.count > 0
+                PopIn {
+                    id: clearPop
+                    shown: Activity.center
+                    source: stack.iconPoint
+                    from: stack.popLook.from
+                    spring: stack.popLook.spring
+                    stagger: stack.popLook.stagger
+                    retract: stack.popLook.retract
+                    fadeBy: stack.popLook.fadeBy
+                }
+                popValue: clearPop.value
+                opacity: clearPop.popOpacity
+                transform: Scale {
+                    origin.x: clearPop.origin.x
+                    origin.y: clearPop.origin.y
+                    xScale: clearPop.popScale
+                    yScale: clearPop.popScale
+                }
                 // (placed, not anchored: its Frost reads its x, and reading an anchored x mid-layout looped)
                 x: parent.width - width
                 text: stack.layout.center.clearText
@@ -257,6 +336,23 @@ Item {
             style: Text.Raised
             styleColor: Qt.alpha(Config.colors.shadow, stack.layout.shadow.opacity)
             text: stack.layout.center.emptyText
+            PopIn {
+                id: emptyPop
+                shown: Activity.center
+                source: stack.iconPoint
+                from: stack.popLook.from
+                spring: stack.popLook.spring
+                stagger: stack.popLook.stagger
+                retract: stack.popLook.retract
+                fadeBy: stack.popLook.fadeBy
+            }
+            opacity: emptyPop.popOpacity
+            transform: Scale {
+                origin.x: emptyPop.origin.x
+                origin.y: emptyPop.origin.y
+                xScale: emptyPop.popScale
+                yScale: emptyPop.popScale
+            }
         }
 
         ListView {
@@ -300,6 +396,27 @@ Item {
                     Inbox.revision;
                     return sectionAt(index + 1) !== section;
                 }
+                // it pops out of the clock with the rest (the rows the opening creates; later ones are there)
+                PopIn {
+                    id: rowPop
+                    shown: Activity.center
+                    // made while the center is still appearing (the opening creates the rows): they pop too
+                    animateAtStart: stack.centerPresence < 1
+                    source: stack.iconPoint
+                    from: stack.popLook.from
+                    spring: stack.popLook.spring
+                    stagger: stack.popLook.stagger
+                    retract: stack.popLook.retract
+                    fadeBy: stack.popLook.fadeBy
+                }
+                readonly property bool whole: rowPop.value >= stack.popLook.blurAbove
+                opacity: rowPop.popOpacity
+                transform: Scale {
+                    origin.x: rowPop.origin.x
+                    origin.y: rowPop.origin.y
+                    xScale: rowPop.popScale
+                    yScale: rowPop.popScale
+                }
                 readonly property real chipRoom: headed ? stack.layout.center.chipHeight + stack.layout.gap : 0
                 // the chip folds with the card only when it's the section's last
                 readonly property real chipShown: headed && alone ? card.fold : 1
@@ -327,6 +444,11 @@ Item {
                         radius: parent.radius
                         clipTo: list
                         dy: stack.centerShift
+                        active: row.whole
+                    }
+                    GlassRim {
+                        anchors.fill: parent
+                        radius: parent.radius
                     }
                     StyledText {
                         id: chipText
@@ -346,6 +468,7 @@ Item {
                     clipTo: list
                     shiftY: stack.centerShift
                     width: parent.width
+                    blurBlocked: !row.whole
                 }
             }
             // (a card leaving plays its own exit, NotificationCard.away: the list's remove transitions never

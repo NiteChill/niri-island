@@ -14,7 +14,7 @@ import "../widgets"
 // Keys: Space plays / pauses, Left / Right go to the previous / next track, Escape closes.
 // Data and actions: Sys.media*; the position from Sys's anchor (mediaPositionNow / mediaRate), animated.
 // Ways in: the idle bars (idle.media), the launcher, `qs ipc call island toggle media`. Settings: media.*,
-// media.padding (its own: more air than panel.padding), panel.width.
+// media.width x the content's height (Apple's Mac island player: ~260 x 138), media.padding.
 IslandMode {
     id: mode
 
@@ -28,10 +28,10 @@ IslandMode {
 
     // the track shown: frozen while the panel animates out
     property var media: Sys.media
-    readonly property real contentWidth: Config.panel.width - 2 * layout.padding
-    readonly property real progressHeight: Math.max(Config.slider.height, elapsed.implicitHeight)
+    readonly property real contentWidth: layout.width - 2 * layout.padding
+    readonly property real progressHeight: Math.max(layout.progress.barHeight, elapsed.implicitHeight)
 
-    implicitWidth: Config.panel.width
+    implicitWidth: layout.width
     implicitHeight: normalHeight
     // from the content's sizes (not a positioner: see CLAUDE.md)
     // Timed = the player gives the track's length (and so a real position). Firefox / Zen build both from
@@ -213,7 +213,7 @@ IslandMode {
     // the panel's content, the panel's size, centred in the island (the mode is centred in it)
     Item {
         id: stage
-        width: Config.panel.width
+        width: mode.layout.width
         height: mode.normalHeight
         x: (mode.width - width) / 2
 
@@ -310,6 +310,9 @@ IslandMode {
                 anchors.right: remaining.left
                 anchors.rightMargin: mode.layout.progress.gap
                 anchors.verticalCenter: parent.verticalCenter
+                // Apple's: thin, the elapsed part a light grey over a dark track
+                height: mode.layout.progress.barHeight
+                fillColor: Qt.alpha(palette.windowText, mode.layout.progress.fillOpacity)
                 enabled: mode.media.canSeek && mode.hasTimeline
                 value: mode.hasTimeline ? Math.min(1, mode.position / mode.trackLength) : 0
                 maximum: 1

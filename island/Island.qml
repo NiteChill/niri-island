@@ -3,6 +3,7 @@ import QtQuick.Shapes
 import QtQuick.Window
 
 import "../services"
+import "../widgets"
 
 // A surface that springs to the size of its active mode and hosts every one of its modes at once (see
 // IslandMode for the content transition). Two of them exist (shell.qml):
@@ -39,6 +40,28 @@ Item {
     // the corner role of its corners (Config.corner): "island" for the notch, "menu" for the dropdowns
     property string cornerRole: "island"
     property color fill: Config.island.color
+    // the fill fading down its height: the active mode's fillStops ([position, opacity] pairs), eased in and
+    // out over motion.colorFade (glassMix); the last ones are kept while it eases out
+    readonly property bool wantsStops: !!activeMode && !!activeMode.fillStops && activeMode.fillStops.length > 1
+    property var fadeStops: [[0, 1], [1, 1]]
+    onWantsStopsChanged: if (wantsStops)
+        fadeStops = activeMode.fillStops
+    property real glassMix: wantsStops ? 1 : 0
+    Behavior on glassMix {
+        NumberAnimation {
+            duration: Config.motion.colorFade
+        }
+    }
+    readonly property bool graded: glassMix > 0
+    // the stops drawn: a smooth curve through the mode's points, 32 samples (a gradient straight between
+    // the points showed a faint line at each one: Config.smoothCurve)
+    readonly property var smoothStops: Config.smoothCurve(fadeStops.map(st => st[0]), fadeStops.map(st => st[1]), 32)
+    function stopPos(i) {
+        return smoothStops[i][0];
+    }
+    function stopColor(i) {
+        return Qt.alpha(fill, fill.a * (1 - glassMix * (1 - Math.max(0, Math.min(1, smoothStops[i][1])))));
+    }
     // a hairline around the shape (the dropdown card, like a macOS menu's edge); 0 = none
     property color edgeColor: "transparent"
     property real edgeWidth: 0
@@ -49,6 +72,9 @@ Item {
     // the content only crossfades while the shape morphs (the dropdowns): no scaling with the shape, no pop,
     // no blur. False = the notch's full transition (see IslandMode)
     property bool plainFade: false
+    // where a mode can hang a surface of its own under the island, out of its clip (the launcher's pill;
+    // set by shell.qml: an item at the island's bottom centre, `area` = the part to take the pointer)
+    property Item below: null
     // forwarded from the modes, so the owner handles them once for all modes
     signal requestState(string name)
     signal holdKeyboard()
@@ -133,8 +159,16 @@ Item {
             easing.type: Easing.OutCubic
         }
     }
-    // corner radii now (the corner style's, at most half the height)
-    readonly property real corner: Math.min(Config.corner(cornerRole, height) * cornerScale, height / 2)
+    // 1 while the active mode wants a full pill (IslandMode.pill), eased over island.cornerMorph
+    property real pillness: activeMode && activeMode.pill ? 1 : 0
+    Behavior on pillness {
+        NumberAnimation {
+            duration: Config.island.cornerMorph
+            easing.type: Easing.OutCubic
+        }
+    }
+    // corner radii now (the corner style's, at most half the height; half the height for a pill)
+    readonly property real corner: Math.min(Config.corner(cornerRole, height) * cornerScale + pillness * height, height / 2)
     readonly property real attachedCorner: Math.min(Config.corner("attached", height) * cornerScale, height / 2)
     // no smoothing and not attached: a plain rounded rectangle, cheaper to draw than the path (it isn't
     // rebuilt on every frame of a spring)
@@ -177,7 +211,136 @@ Item {
         height: island.drawnHeight
         visible: island.plain
         radius: Math.min(island.corner, Math.min(width, height) / 2)
-        color: island.fill
+        gradient: Gradient {
+            GradientStop {
+                position: island.stopPos(0)
+                color: island.stopColor(0)
+            }
+            GradientStop {
+                position: island.stopPos(1)
+                color: island.stopColor(1)
+            }
+            GradientStop {
+                position: island.stopPos(2)
+                color: island.stopColor(2)
+            }
+            GradientStop {
+                position: island.stopPos(3)
+                color: island.stopColor(3)
+            }
+            GradientStop {
+                position: island.stopPos(4)
+                color: island.stopColor(4)
+            }
+            GradientStop {
+                position: island.stopPos(5)
+                color: island.stopColor(5)
+            }
+            GradientStop {
+                position: island.stopPos(6)
+                color: island.stopColor(6)
+            }
+            GradientStop {
+                position: island.stopPos(7)
+                color: island.stopColor(7)
+            }
+            GradientStop {
+                position: island.stopPos(8)
+                color: island.stopColor(8)
+            }
+            GradientStop {
+                position: island.stopPos(9)
+                color: island.stopColor(9)
+            }
+            GradientStop {
+                position: island.stopPos(10)
+                color: island.stopColor(10)
+            }
+            GradientStop {
+                position: island.stopPos(11)
+                color: island.stopColor(11)
+            }
+            GradientStop {
+                position: island.stopPos(12)
+                color: island.stopColor(12)
+            }
+            GradientStop {
+                position: island.stopPos(13)
+                color: island.stopColor(13)
+            }
+            GradientStop {
+                position: island.stopPos(14)
+                color: island.stopColor(14)
+            }
+            GradientStop {
+                position: island.stopPos(15)
+                color: island.stopColor(15)
+            }
+            GradientStop {
+                position: island.stopPos(16)
+                color: island.stopColor(16)
+            }
+            GradientStop {
+                position: island.stopPos(17)
+                color: island.stopColor(17)
+            }
+            GradientStop {
+                position: island.stopPos(18)
+                color: island.stopColor(18)
+            }
+            GradientStop {
+                position: island.stopPos(19)
+                color: island.stopColor(19)
+            }
+            GradientStop {
+                position: island.stopPos(20)
+                color: island.stopColor(20)
+            }
+            GradientStop {
+                position: island.stopPos(21)
+                color: island.stopColor(21)
+            }
+            GradientStop {
+                position: island.stopPos(22)
+                color: island.stopColor(22)
+            }
+            GradientStop {
+                position: island.stopPos(23)
+                color: island.stopColor(23)
+            }
+            GradientStop {
+                position: island.stopPos(24)
+                color: island.stopColor(24)
+            }
+            GradientStop {
+                position: island.stopPos(25)
+                color: island.stopColor(25)
+            }
+            GradientStop {
+                position: island.stopPos(26)
+                color: island.stopColor(26)
+            }
+            GradientStop {
+                position: island.stopPos(27)
+                color: island.stopColor(27)
+            }
+            GradientStop {
+                position: island.stopPos(28)
+                color: island.stopColor(28)
+            }
+            GradientStop {
+                position: island.stopPos(29)
+                color: island.stopColor(29)
+            }
+            GradientStop {
+                position: island.stopPos(30)
+                color: island.stopColor(30)
+            }
+            GradientStop {
+                position: island.stopPos(31)
+                color: island.stopColor(31)
+            }
+        }
         border.width: island.edgeWidth
         border.color: island.edgeColor
     }
@@ -190,11 +353,177 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             fillColor: island.fill
+            // a vertical gradient only while a mode fades the fill (its fillStops): a plain fill otherwise
+            fillGradient: island.graded ? islandGradient : null
             strokeColor: island.edgeWidth > 0 ? island.edgeColor : "transparent"
             strokeWidth: island.edgeWidth > 0 ? island.edgeWidth : -1
             PathSvg {
                 path: island.shapePath
             }
+        }
+    }
+
+    // the glass edge (the active mode's IslandMode.glassRim), faded in and out over motion.colorFade
+    property real rimShown: activeMode && activeMode.glassRim ? 1 : 0
+    // the glass edge all the time, whatever the mode (the dropdown card: every frosted surface has it)
+    property bool glassEdge: false
+    Behavior on rimShown {
+        NumberAnimation {
+            duration: Config.motion.colorFade
+        }
+    }
+    // glass (the active mode's glassRim): niri blurs behind the island, seen where its fill fades out
+    Frost {
+        x: island.drawnX
+        y: island.drawnY
+        width: island.drawnWidth
+        height: island.drawnHeight
+        radius: island.corner
+        active: island.rimShown > 0.5 && !island.attached
+    }
+    GlassRim {
+        x: island.drawnX
+        y: island.drawnY
+        width: island.drawnWidth
+        height: island.drawnHeight
+        radius: island.corner
+        opacity: island.glassEdge ? 1 : island.rimShown
+        visible: opacity > 0 && !island.attached
+    }
+
+    LinearGradient {
+        id: islandGradient
+        x1: 0
+        y1: 0
+        x2: 0
+        y2: island.drawnHeight
+        GradientStop {
+            position: island.stopPos(0)
+            color: island.stopColor(0)
+        }
+        GradientStop {
+            position: island.stopPos(1)
+            color: island.stopColor(1)
+        }
+        GradientStop {
+            position: island.stopPos(2)
+            color: island.stopColor(2)
+        }
+        GradientStop {
+            position: island.stopPos(3)
+            color: island.stopColor(3)
+        }
+        GradientStop {
+            position: island.stopPos(4)
+            color: island.stopColor(4)
+        }
+        GradientStop {
+            position: island.stopPos(5)
+            color: island.stopColor(5)
+        }
+        GradientStop {
+            position: island.stopPos(6)
+            color: island.stopColor(6)
+        }
+        GradientStop {
+            position: island.stopPos(7)
+            color: island.stopColor(7)
+        }
+        GradientStop {
+            position: island.stopPos(8)
+            color: island.stopColor(8)
+        }
+        GradientStop {
+            position: island.stopPos(9)
+            color: island.stopColor(9)
+        }
+        GradientStop {
+            position: island.stopPos(10)
+            color: island.stopColor(10)
+        }
+        GradientStop {
+            position: island.stopPos(11)
+            color: island.stopColor(11)
+        }
+        GradientStop {
+            position: island.stopPos(12)
+            color: island.stopColor(12)
+        }
+        GradientStop {
+            position: island.stopPos(13)
+            color: island.stopColor(13)
+        }
+        GradientStop {
+            position: island.stopPos(14)
+            color: island.stopColor(14)
+        }
+        GradientStop {
+            position: island.stopPos(15)
+            color: island.stopColor(15)
+        }
+        GradientStop {
+            position: island.stopPos(16)
+            color: island.stopColor(16)
+        }
+        GradientStop {
+            position: island.stopPos(17)
+            color: island.stopColor(17)
+        }
+        GradientStop {
+            position: island.stopPos(18)
+            color: island.stopColor(18)
+        }
+        GradientStop {
+            position: island.stopPos(19)
+            color: island.stopColor(19)
+        }
+        GradientStop {
+            position: island.stopPos(20)
+            color: island.stopColor(20)
+        }
+        GradientStop {
+            position: island.stopPos(21)
+            color: island.stopColor(21)
+        }
+        GradientStop {
+            position: island.stopPos(22)
+            color: island.stopColor(22)
+        }
+        GradientStop {
+            position: island.stopPos(23)
+            color: island.stopColor(23)
+        }
+        GradientStop {
+            position: island.stopPos(24)
+            color: island.stopColor(24)
+        }
+        GradientStop {
+            position: island.stopPos(25)
+            color: island.stopColor(25)
+        }
+        GradientStop {
+            position: island.stopPos(26)
+            color: island.stopColor(26)
+        }
+        GradientStop {
+            position: island.stopPos(27)
+            color: island.stopColor(27)
+        }
+        GradientStop {
+            position: island.stopPos(28)
+            color: island.stopColor(28)
+        }
+        GradientStop {
+            position: island.stopPos(29)
+            color: island.stopColor(29)
+        }
+        GradientStop {
+            position: island.stopPos(30)
+            color: island.stopColor(30)
+        }
+        GradientStop {
+            position: island.stopPos(31)
+            color: island.stopColor(31)
         }
     }
 
@@ -273,11 +602,12 @@ Item {
         }
     }
 
-    // content
+    // content, clipped to the shape's box (clipContent false: Control Center's pieces fly in from its icon)
+    property bool clipContent: true
     Item {
         id: host
         anchors.fill: parent
-        clip: true
+        clip: island.clipContent
     }
 
     HoverHandler {

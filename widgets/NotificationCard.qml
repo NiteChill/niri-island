@@ -26,8 +26,11 @@ Item {
     required property string uid
     // its row says it's leaving (a banner whose time is up, Inbox._hideBanner): it plays its exit
     required property bool leaving
+    // a banner that came out of the island (NotificationStack, position "center"): its time up, it goes back
+    // up into it instead of out to the right
+    property bool fromIsland: false
     onLeavingChanged: if (leaving)
-        away(false, false, 0)
+        away(false, fromIsland && !inCenter, 0)
     // in the center (a swipe removes it) or a banner (a swipe only takes it off the screen)
     property bool inCenter: false
 
@@ -392,6 +395,8 @@ Item {
     property Item clipTo: null
     // a Translate moving it from above (the history's drop-in), for the blur behind it (Frost can't read it)
     property real shiftY: 0
+    // its blur held off (the history's row still popping out of the clock: the blur can't scale)
+    property bool blurBlocked: false
     // the shadow only on solid cards: under a see-through one (panel.blur) its dark middle showed through
     RectangularShadow {
         visible: !Config.panel.blur.enabled
@@ -407,15 +412,23 @@ Item {
         radius: card.corner
         // frosted (panel.blur): Config.frosted
         color: Config.frosted(Config.theme.card)
-        border.width: card.layout.edgeWidth
+        // Apple's glass edge (GlassRim) like every frosted surface; the flat hairline only with it off
+        border.width: Config.glass.rim.width > 0 ? 0 : card.layout.edgeWidth
         border.color: Qt.alpha(Config.theme.border, card.layout.edgeOpacity)
         palette.windowText: Config.theme.text
         palette.placeholderText: Config.theme.secondary
+
+        GlassRim {
+            anchors.fill: parent
+            radius: card.corner
+        }
 
         Frost {
             anchors.fill: parent
             radius: card.corner
             clipTo: card.clipTo
+            // not while it's still growing out of the island: the blur can't follow a scale
+            active: card.scale > 0.98 && !card.blurBlocked
             // the card's own Translate (its swipe) and the one above it
             dx: Math.max(0, card.pull)
             dy: Math.min(0, card.lift) + card.shiftY

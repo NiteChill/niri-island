@@ -13,6 +13,9 @@ is a top bar like macOS's with a notch in the middle like the iPhone's Dynamic I
   on the music grows it into the media controls; a click on the resting notch opens the notification center.
 - **notifications** drop in from above the screen's edge as cards under the notch, several at once, and
   stay in a history (the center) saved across reboots. Screenshots are cards that pile up.
+Since 2026-11-30 the notch and everything that comes out of it copy **Apple's Mac Dynamic Island** (the
+touchscreen MacBook Pro, macOS 27) as closely as can be measured, the user: "make it look the exact same...
+really just match it pixel for pixel". See "Apple's Mac island" below for the measured spec and its sources.
 Why (the user): discoverability. Everything was hidden behind the island and the launcher; "it's easy
 for me because I know all the things. not everyone will". The island-centred design (idle island, calm
 mode, panels inside the island, blur) was dropped on purpose: don't bring it back. (A separate "drop"
@@ -52,9 +55,12 @@ ScreenCorners.qml      rounded screen corners (config screenCorners): 4 click-th
 surfaces/
   Bar.qml              the bar: gradient, app name + workspace dots (left), tray + status icons + clock (right,
                        BarItems with their dropdown's name); anchorFor(name) = where a dropdown hangs
+  ControlCenter.qml    quick settings' own surface: no card, its pieces pop out of the bar's icon (CcModule)
   Dropdown.qml         the dropdowns' card: an Island (attached false, corner role "menu", theme colors) holding
                        AllDropdowns; hangs under Bar.anchorFor(Activity.dropdown), else under the notch; appears
                        at its size from nothing (fade + panel.appear.scale), springs size + x between dropdowns
+  IslandBubble.qml     the second live activity (Activity.bubble), a circle budding off the notch's right end
+                       with a liquid neck (island.bubble.*); declared before the Island (born behind it)
   NotificationStack.qml under the notch: the banners (ListView over Inbox.banners: drop in from above the screen,
                        others spring down) and the center (black pill + count + Clear all, NEW / OLD chips,
                        Inbox.model; Escape closes it)
@@ -102,7 +108,7 @@ modes/                 one file per mode (name = Activity kind / dropdown name)
   AllModes.qml         the notch's modes: RestMode (the small empty notch: hover grows it, click = center, a dot
                        while notifications are new), MediaMode, VolumeMode, BrightnessMode, MicrophoneMode,
                        MessageMode, LowBatteryMode, ChargingMode, WifiConnectedMode, HeadphonesMode,
-                       NowPlayingMode (cover, nowPlaying.gap, bars), GoodbyeMode
+                       MicInUseMode (an app recording: orange glyph + dot), NowPlayingMode (cover, bars), GoodbyeMode
   AllDropdowns.qml     the dropdowns: WifiMode, BluetoothMode, BatteryMode, CalendarMode, QuickSettingsMode,
                        SearchMode, WallpaperMode, ScreenshotsMode
 widgets/               reusable pieces
@@ -113,38 +119,37 @@ widgets/               reusable pieces
   NotificationCard (one card: time, title, message, picture / app icon; urgent = red; screenshot = a pile;
   hover = whole text, buttons, ×; drag / scroll up = away)
   Badge  TitleStack  Battery  Wifi (the bar's icons, always white there)  CutoutBadge (a glyph cut
-  into a thing's corner: the battery's bolt)  CornerShape  Speaker  LevelSlider  LevelRow  QuickToggle
-  MenuBadge  MediaBars  MediaCover  PictureCarousel  PanelList (the Wi-Fi / Bluetooth list chrome)
+  into a thing's corner: the battery's bolt)  CornerShape  Speaker  LevelSlider  LevelRow
+  CcModule (a Control Center piece: its own glass, pops out of the bar's icon)  RowBadge  MenuSeparator
+  SettingsRow  GlassRim  MediaBars  MediaCover  PictureCarousel  PanelList (the Wi-Fi / Bluetooth list chrome)
   RollingName (the carousels' title)  Frost (marks a frosted surface: tracks its rectangle in the window for
   niri's blur, registers in Glass)  ScrollFade (a list's edge fades: a gradient in palette.window, or an alpha mask on a see-through card)
   RowHighlight (a list's lit row: springs while shown, fades out in place, jumps when it shows again)
   MovedHover (a HoverHandler reporting only real pointer moves: a still pointer leaves the keys in charge)
   DropZone (the drop zone's drawing: live in DropMode, muted as the empty shelf)  NotchTabs  Switch
 assets/icons/          SVG icons, referenced by file name from the config: Material Symbols Rounded, ALL filled,
-                       weight 400, optical size 20, from one source so their strokes match (2026-11-23: the set
-                       mixed Material icons on its 960 grid with others drawn on a 24 grid, heavier or lighter;
-                       the user: "make sure they are all at the same optical stroke length"):
+                       weight 400, optical size 20, one source so their strokes match:
                        fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/<name>/fill1/20px.svg.
-                       A new icon: the same URL, nothing else. (2026-11-24 the bar's quick settings icon was the
-                       outlined page_info, page-info-outline.svg, kept in the folder; since 2026-11-25 it's
-                       control-center.svg, below.) Kept as they were: battery.svg, gauge-balanced.svg,
-                       skip-triangle.svg (adjusted / derived),
-                       volume-level0 / level1.svg (volume-up's speaker at its place, the right left empty: Material
-                       centres each, so the bright level slid off the dim full speaker under it, 2026-11-24), the distro logos. Phosphor was tried the same day
-                       ("looks off here"); SF Symbols can't be shipped (Apple's licence).
-                       Also drawn by hand, the user's call (2026-11-25, "pixel by pixel"): control-center.svg
-                       (macOS's Control Center glyph, two switches; the knob's gap to the outline, 1.7 units, held
-                       by hand: the blurred screenshot let the fit close it, and at 16 px it merged), wifi1-3.svg (the fan of
-                       the iPhone's combined status glyph), bluetooth.svg (a rune as round-capped capsules of one
-                       winding) and battery.svg (iOS 27's: body with Apple's continuous corners, r 21.3 on 65.8,
-                       a flat-backed nub), each fitted to the user's screenshots by least squares on pixel
-                       coverage (battery: <1 % mean difference). wifi-off.svg is Apple's wifi.slash on that fan (2026-11-25, the
-                       user: "just make it the same as apple's"): tools/make-wifi-off.py cuts the pieces along
-                       the slash's gap (half-plane clips) and adds the slash. They're traced from Apple's glyphs: keep them
-                       out of the public repo unless the user decides otherwise (the licence note above).
-                       Drawn by widgets/Icon: <path> elements only, a viewBox, no transforms, no strokes. A path
-                       starting with a relative "m x y" + more pairs works (Config._svg adds the "l")
-assets/fonts/          Allo (AlloVariable.ttf, OFL, assets/fonts/OFL.txt): axes opsz 9-32, wght 100-900, ROND 0-100
+                       A new icon: the same URL. History (2026-11-30 / 12-01): Apple's SF Symbols were asked for
+                       and refused (Apple platforms only, whatever the use); five free sets were compared (an
+                       artifact page), Fluent then Ionicons were tried, and the user went back to Material
+                       ("go back to material symbols filled when it looks better"). Every Apple-traced glyph
+                       is gone: bluetooth.svg, wifi1-3.svg and wifi-off.svg are Material again (as on
+                       2026-11-24), control-center.svg is page_info, previous / next.svg fast_rewind /
+                       fast_forward. The battery is Material's Android battery (the user's call): battery.svg =
+                       battery_android_full, viewBox cropped to it (bar.battery.size = its width, 22);
+                       battery-body.svg = the same without its nub, drawn while a badge shows
+                       (Battery.nub); battery-bolt.svg / battery-plus.svg = the bolt and the plus cut out of
+                       battery_android_bolt / _plus (their second subpath, made absolute, viewBox cropped),
+                       placed where Material draws them: the bolt 11.6 tall (the body's height), the plus 7.8,
+                       bar.battery.badge.chargingOffset / saverOffset from the measured bounds, in the
+                       battery's own color. Checked at true size (device pixels, zoomed): no stray nub.
+                       Kept as they were: gauge-balanced.svg, skip-triangle.svg (adjusted / derived),
+                       volume-level0 / level1.svg (volume-up's speaker at its place), the distro logos.
+                       Drawn by widgets/Icon: <path> elements only, a viewBox, no transforms, no strokes.
+                       A path starting with a relative "m x y" + more pairs works (Config._svg adds the "l")
+assets/fonts/          Inter (InterVariable.ttf, OFL-Inter.txt; the default since 2026-11-30: opsz 14-32, wght) and Allo
+                       (AlloVariable.ttf, OFL.txt): axes opsz 9-32, wght 100-900, ROND 0-100
 assets/sounds/         the sounds (WAV), generated by tools/make-sounds.py
 assets/handwriting/    stroked SVGs written by GoodbyeMode
 bin/screenshots        the screenshots picker's helper: `list`, `transfer` (file transfer portal keys)
@@ -345,7 +350,11 @@ Notifications are not notch activities: they go through Inbox (cards + center).
   `qs` ignores SIGINT and stays on screen.
 
 ### Text: always `StyledText`
-The font ships with the shell: Allo (assets/fonts/AlloVariable.ttf since the bar redesign, 2026-11-23;
+The font ships with the shell: Inter since 2026-11-30 (assets/fonts/InterVariable.ttf, OFL, OFL-Inter.txt;
+axes opsz 14-32, wght), at macOS's 13 px regular (font.size / weight; titles set their own weight). The
+user asked for "the macos font": SF Pro and SF Symbols may only be used on Apple's platforms (their
+licence), so they're never downloaded, bundled or extracted; Inter is the free font closest to SF Pro.
+Before it: Allo (assets/fonts/AlloVariable.ttf, still bundled, font.family "Allo Variable"; since the bar redesign, 2026-11-23;
 Google Sans Flex before; OFL 1.1, assets/fonts/OFL.txt; axes opsz 9-32, wght, ROND), loaded by Config's FontLoader (font.bundled) before any text asks, so
 it looks the same without the font installed. A font file loaded by the app registers only its default
 weight: every text also sets the variable `wght` axis to its weight, next to `ROND` (StyledText does
@@ -411,7 +420,7 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   color (white in light mode), a soft shadow, `menu` corners; urgent ones filled red, text white.
 
 ### The bar
-- bar.height 38 with the notch at 32 (2026-11-23: the notch touching the windows felt wrong while music
+- bar.height 38 (Apple's Mac menu bar too; the notch at rest is 27 since 2026-11-30, centred in it) with the notch at 32 then (2026-11-23: the notch touching the windows felt wrong while music
   played; the user said "taller bar or smaller notch, pick one": the bar, because a smaller notch would
   shrink the music's cover to a speck).
 - Left: the distribution's logo (Sys.distro from /etc/os-release, bar.logo.icons -> Simple Icons logos;
@@ -441,7 +450,7 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   list, or after an arrow key (then it stays); when the pointer leaves, it fades out where it is (its
   row is kept: dropping to the first row slid it up while fading), and when it shows again it jumps to
   its row instead of sliding from the old one (the y Behavior is off while invisible). PanelList.keyShown,
-  BatteryMode / MenuMode / TrayMenuMode shownRow, MenuBadge shownRow + _byKey.
+  BatteryMode / MenuMode / TrayMenuMode shownRow (MenuBadge, removed 2026-12-01, had its own).
   One selection per list, driven by both: the pointer sets it only when it really moves (its scene
   position changed: HoverHandler.onPointChanged + lastScene, never plain hover), so with the pointer
   resting on a row the arrow keys take over, and its next move takes the highlight back (the user,
@@ -458,7 +467,7 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   going unlit changes `shown` and `rowY` (row 0's place, the lists' "none") in one go, and when Qt
   applied rowY first the highlight took it while still shown. It now takes a new place only after the
   change is over (Qt.callLater), if still shown: measured, it fades at its row (y 60 throughout).
-  PanelList and MenuBadge keep their place by themselves (no fallback row).
+  PanelList keeps its place by itself (no fallback row).
 - Switching dropdowns along the bar waits while the pointer heads into the open card (Bar.aimTo, the
   "menu aim" triangle: from where the pointer came from to the card's top corners widened by bar.aim.slack;
   inside it, wait bar.aim.delay and switch only if the pointer stopped on the other item). Measured in a
@@ -467,13 +476,22 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   (bridgeArea), so the pointer never crosses "nothing" on the way down.
 - No Bluetooth icon (2026-11-25, the user: "it'll only ever stay in the quick settings"): its dropdown
   opens from quick settings' Bluetooth word and hangs under the quick settings icon (anchorFor).
+- Measured on Apple's menu bar (2026-11-30, apple.com's @2x renders): 38 tall, 13 px regular text (the
+  app's name bold), status glyphs ~10.5 tall on a ~34 pitch, in the order battery, Wi-Fi, Control
+  Center, clock: bar.battery.size 22, wifi.size 15, quickSettings.size 13, item.padding 9. Still white
+  over the gradient; the clock still the time only (the user's call, 2026-11-25).
 - Right, in order: tray (Sys.trayItems; click = activate, or the menu for menu-only items; right click =
   the item's own menu via `item.display(window, x, y)`, drawn by the system; tray.monochrome off by
-  default: colorizing an icon drawn on a filled square gave a white square), Wi-Fi (bars; wifi-off.svg while off), battery (the bolt / plus cut into its end:
+  default: colorizing an icon drawn on a filled square gave a white square), then (battery before Wi-Fi since 2026-11-30, macOS's order) Wi-Fi (bars; wifi-off.svg while off), battery (the bolt / plus cut into its end:
   bar.battery.badge; in the alerts' color, Sys.battery.color, percentage included, since 2026-11-24: "make
   the battery icon the same as in the alerts"; bar.battery.colored off = white like the rest), quick settings (control-center.svg), the
   clock: the time only (bar.clock.dateFormat "" since 2026-11-25, "only write the hour"; it was "ddd d MMM"). No volume icon (the user: "no sound slider in the
   top bar"): the volume is in quick settings and the notch.
+- Hiding over a fullscreen window slides the bar up through the screen's top edge at full opacity, like
+  the macOS menu bar (Bar.shownLevel; only its shade, which reaches below it, fades; bar.hideDuration
+  320). Fading the whole bar as it moved read as it vanishing (2026-12-01, "it just disappears";
+  measured: 58 % faded after 22 of its 38 px). Tested by forcing Sys.fullscreen and bar.edgeHovered in
+  a copy and logging the slide per frame (the reveal / hide timings themselves were already right).
 - Fullscreen (Sys.fullscreen: the active window of the active workspace is the output's logical size,
   overview closed): the bar slides up and fades (bar.hideInFullscreen); the notch stays. Resting the
   pointer on the top bar.reveal.edge px (shell.qml's revealEdge, in the input mask only while hidden)
@@ -485,10 +503,9 @@ Each piece keeps the layout that suits it, but they all follow these rules.
 ### The notch
 - What it is (2026-11-23, second design round): what happens now AND what it holds. Notifications left it
   for the clock (the user agreed: macOS pairs them with the calendar).
-- At rest (RestMode): island.rest.width x height (90 x 32 since 2026-11-26: the music's
-  height, so the pill keeps one height whether music plays or not ("same height even when idle"), and
-  0.75 of the old 120 wide; it was 120 x 28, "calmer when it has nothing"); the music keeps its own
-  140 x 32 (nowPlaying.width / height).
+- At rest (RestMode): island.rest.width x height, 50 x 27 since 2026-11-30 (Apple's Mac island,
+  island.gap 5.5: centred in the 38 bar); before, 90 x 32 then 120 x 28. Compact activities (the music,
+  the mic in use, one-line pop-ups) are island.activityHeight 28 tall, only wider (the music 110).
 - Opening the notch (2026-11-23, after a peek design was tried and dropped: "no preview mode at all";
   hover opening was dropped too, "click only"): a click on the resting notch or the music opens the real
   player (MediaMode) or the real shelf (ShelfMode), Activity.openNotch: the shelf when something was put
@@ -543,7 +560,7 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   click toggles the notification center; a small dot (colors.notificationDot) while some are new.
 - The music (NowPlayingMode, 2026-11-23): the base layer, nowPlaying last in island.priority: shown the
   whole time music plays, every alert covers it, then it comes back; paused, it stays nowPlaying.linger s.
-  nowPlaying.width x height (140 x 32), cover at the left, bars at the right. Not while you're in the player (nowPlaying.hideWhenFocused,
+  nowPlaying.width x height (110 x 28 since 2026-11-30, Apple's compact), cover (a rounded square) at the left, bars at the right. Not while you're in the player (nowPlaying.hideWhenFocused,
   Sys.mediaFocused): the MPRIS player's desktop entry / identity against niri's focused app id; for a
   browser (nowPlaying.browsers) the tab in front must be the playing one, judged from the window's title
   (= the active tab's): it holds the track's title, or a music site's name (nowPlaying.musicSites; Zen on
@@ -551,7 +568,45 @@ Each piece keeps the layout that suits it, but they all follow these rules.
 - Pop-ups (volume, brightness, mic, alerts, messages, goodbye): as before; the notch grows to
   island.activityHeight (38) for them.
 
+### Apple's Mac island (2026-11-30)
+The reference for every size and motion of the notch. Sources, in order of trust: apple.com's
+/macbook-pro/proled-xdr-display/ "Dynamic Island" gallery (@2x renders: 1 pt = 2 px, checked with the
+traffic lights 20 pt apart; curl the page, the images are under /v/macbook-pro/proled-xdr-display/b/
+images/overview/dynamic-island/); Apple's tech talk 111467 "Bring Live Activities to Mac" (developer.apple.com
+videos, the hd mp4 downloads: a screen recording at 30 fps, ~2.3 px per pt, the island tracked frame by
+frame as the bounding box of its black pixels); the HIG's Live Activities page as JSON
+(developer.apple.com/tutorials/data/design/human-interface-guidelines/live-activities.json: "macOS
+dimensions: Use the provided iOS dimensions", compact 62.33 x 36.67, minimal 36.67-45 x 36.67,
+expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact music); reviews (Six Colors,
+9to5Mac, Macworld). Apple's own pages render with JavaScript: curl them, don't web-fetch. Our screen is
+1536 logical px wide, a 14" MacBook 1512 pt: 1 pt = 1 px here.
+- Rest 50 x 27, a full pill, centred in the 38 bar. Compact = rest height (+1), wider. HUD (volume,
+  brightness) ~224 x 50, a full pill reaching below the bar: the glyph (21) 13 in, 11 to the bar, the bar
+  16 dashes (counted on Notebookcheck's photo: 9 lit, 7 grey) of ~9 x 4 with gaps under 1 and small
+  corners (not pills), lit whole (macOS volume has 16 steps), unlit a mid grey, ~21 after it; no
+  percentage (LevelSlider.segments / segmentRadius / trackOpacity). Expanded: AirDrop 233 x 145, the music 259 x 138 (45 cover at 14 in, 10 to the text,
+  a thin grey 5 px bar, the controls centred); corners ~28; the top edge never moves.
+- Two live activities: Apple's "minimal" (SupportsIslandMitosis in macOS): one in the notch, the other a
+  detached circle beside it. Ours: the music and the mic in use (Sys.micUsers: Pipewire input streams,
+  micInUse.ignore leaves cava out); island.priority picks which takes the notch; anything else covering
+  the notch folds the bubble back in.
+- Glass: Apple's Liquid Glass shader isn't public; rebuilds agree on blur + refraction strongest at the
+  edges (sampling the backdrop through a displacement map) + a Fresnel rim and specular. A shell can't read
+  the pixels behind it (only niri can, and it only blurs): we have niri's blur, the tint, and the rim.
+- Not copied, and why: the hover "looks like it's being sucked into a black hole" (Six Colors; only that
+  sentence exists, and the pointer is niri's: a shell can't move it); fullscreen (Apple letterboxes the app
+  under a black menu-bar band the island sits in; a niri fullscreen window covers the whole output, so
+  ours keeps hiding the bar, bar.hideInFullscreen, the notch staying); the shrink spring (not recorded).
+
 ### Dropdowns
+- macOS Tahoe's menus (2026-11-30, the user: "battery, wifi, everything should look like the macos version"),
+  measured on Apple's battery menu screenshot (support.apple.com/101613, @2x): 286 wide (panel.width),
+  corners 14 (corners.dropdown; the island family keeps 28), rows 30 with a 24 round badge each (RowBadge:
+  blue when it's the one in use, no check marks: panel.list.showCheck), group titles 13 bold grey
+  ("Known Networks", "Energy Mode"), highlights 6.5 in and concentric, hairline separators
+  (MenuSeparator) and a "… Settings…" last row opening the Settings app's page (SettingsRow:
+  battery / wifi / bluetooth.settingsText / Command). Apple's guide pages show only glyphs; its support
+  article images (cdsassets.apple.com) are the real menus.
 - One card (surfaces/Dropdown.qml) hosts them all with the island engine: switching from one to another
   morphs the card (size, and place under the new icon: anchorX spring) while the contents only crossfade
   (Island.plainFade: no scale-to-fit, no pop, no blur; 2026-11-23, the user: "just fade and morph": Wi-Fi
@@ -582,12 +637,49 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   the notch is the place you talk to the system, and it was a notch mode once already): a notch panel
   (Activity.notchPanels), dark like the notch; the notch Island's extraModes = the dropdowns', so the
   launcher still lists them. The tabs pill hides while it's open.
-- One pill (2026-11-26, the user: "make the launcher be a single big pill again ... the animations look
-  odd with the two pills"): the field on top, then search.gap under it the grid or the results, all inside
-  the notch; its height (implicitHeight from shownHeight) springs like any notch resize and the notch
-  clips the list meanwhile. For two days (2026-11-24/25) the list was a second pill splitting off the
-  notch like Liquid Glass (Island.below / shell.qml's underNotch, a metaball neck, split / merge springs,
-  search.panel.startAt / split / merge / goo...): removed with its settings and Island.below.
+- Two pieces, Apple's Spotlight (2026-11-30, the user: "make the spotlight come from the pill too with the
+  separate pill for the result ... a gradient from black to transparent blurry like apple's"): the notch
+  grows into the field only (search.width 440, fieldPadding 23: Apple's ~440 x 78; the island's fill
+  fades down its height, search.field.fade: IslandMode.fillStops), and the grid or the results sit in a
+  card search.gap (10) under it, as wide (Island.below / shell.qml's underNotch): black at the top fading
+  to see-through (search.panel.tintTop / Middle / Bottom, measured on Apple's Siri card: ~0.85 / 0.5 /
+  0.2) over niri's blur (a Frost), corners like the notch's. It bounces out of the notch
+  (search.panel.split = the island's grow spring) joined by a liquid neck in the card's top tint, and
+  is drawn back in on closing. History: two black pills 2026-11-24/25, one pill 2026-11-26 ("the
+  animations look odd with the two pills"; that removal was reversed with git apply -R), then this.
+  Second round (2026-11-30, the user: "remove the favorite app and mimic the real mac second rectangle's
+  layout"), measured on the same render: the field is a full pill (IslandMode.pill: its outline fits half
+  circles of r = h / 2 within a pixel), no magnifier, "— Open" after the text (search.completion), the top
+  hit's icon at its right (search.topHitSize); nothing typed = the field alone (search.showFavorites off;
+  Tahoe's empty Spotlight is the bar). The card: chips (one per search kind, search.chips.*, Apple's row of
+  pills) then two-line rows (53 tall, 28 icon 21 in, text 66 in, name 15 over a grey 13 line), no group
+  titles, nothing at the right but the selected row's verb + key; a glass edge (widgets/GlassRim, glass.rim.*:
+  Apple's rim is a 1 pt light line on the top / bottom edges, a dark hairline on the sides). Its tint fades
+  in as it comes out (search.panel.tintFrom) and its gradient is laid along its final height; the liquid
+  neck is clipped to the gap above it (where it overlapped the see-through card the tints stacked into a
+  dark band: the "black flash" over light screens). Width: Apple's field and card are 442 pt, ours 440:
+  checked side by side at 1 pt = 1 px (the user found it wide; it's Apple's).
+  Third round (2026-11-30, the user: "now its just a black to grey ... the spotlight on mac is transparent
+  way faster"), measured against the screen beside them: Apple's field is black only where the camera
+  is and as light as the screen at its bottom edge, so it's glass: the island's fill fades down its
+  height through measured stops (search.field.fade: positions / opacities, IslandMode.fillStops; row by
+  row against the screen beside it: solid to ~0.35, 0.87 halfway, 0.42 at 0.7, ~0.12 at the bottom: it
+  starts earlier and fades over a longer stretch than the first two-stop try, the user: "it might fade
+  a little slower over a longer length"), niri blurring behind the island (a Frost in Island while a
+  glassRim mode is up). The card and its neck are clipped at the field's bottom edge (SearchMode's
+  belowField; the card's Frost clipTo it): born behind the field and drawn back into it, they showed
+  through its clear bottom ("a little visual glitch", 2026-12-01).
+  Smooth, no lines (2026-12-01, the user: "it has all the glitch a normal gradient has"): a gradient
+  straight between a few stops shows a faint line at each (the slope jumps: Mach bands). The field's and
+  the card's fades are now a monotone cubic through the measured points (Config.smoothCurve: never
+  overshoots, no corners), sampled at 32 / 16 stops. Checked on a flat grey screen: inside the field the
+  row-to-row brightness step changes by at most 3 levels (8-bit rounding), no kinks. The card isn't
+  darkened at all (it reads lighter than the screen beside it): a faint top shade gone by
+  search.panel.tintMiddleAt, a light veil (panel.lift), secondary text as translucent white
+  (panel.secondaryOpacity, Apple's vibrancy) and a soft shadow under its content (panel.textShadow:
+  Apple's glass adapts to what's behind it; a shell can't see that, so on a light screen the shadow
+  keeps the white text readable). No recording of Apple's Spotlight opening exists (only "bounces out
+  of the Dynamic Island", "emerging from the black blob"): the island's measured spring drives it.
   Nothing typed = the grid: the favorites (the old pins) then "All apps" (search.apps.*: every app by
   name, a GridView whose header holds the favorites and the title; grid coordinates start at
   mode.gridTop = the header's y, negative). One selection across both (tileSelected: favorites, then
@@ -625,6 +717,31 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   (search.web.browserCommand) matched against niri's windows like a notification's sender (_senderWindow),
   its most recently focused window gets niri's focus-window;
   alone, it's what Enter picks. Not pinnable, not in file search.
+- Opening and closing follow Liquid Glass's rules (Apple, WWDC25 "Meet Liquid Glass": glass "materializes"
+  instead of fading; a menu "pops open" out of its button), since 2026-12-01 (the user: the shared card
+  fading out around Control Center's pieces looked "weird"): the dropdown card grows out of its icon
+  (panel.appear.popFrom, scaled around the icon's point as it fades in) and is drawn back into it on
+  closing; its blur only once it's whole (panel.appear.blurAbove: the blur can't scale). Quick settings
+  has its own surface (surfaces/ControlCenter.qml: an unclipped Island with no fill, never springing its
+  size), so for the card, switching to it is closing: the card retracts into its icon while each piece
+  (CcModule) springs out of the Control Center icon (quickSettings.cc.pop.*: from 0.2, the island's grow
+  spring, stagger by distance, the nearest first) and is drawn back in on closing (pop.retract). Card to
+  card (Wi-Fi to battery) still morphs one card. Its anchor is read again on each opening (anchorFor
+  notifies nothing; at startup the bar isn't laid out: the pieces sat at the screen's left edge). Testing
+  it: the copy's window is live on the screen, so a real pointer resting on the bar hover-switches
+  menus mid-test; keep the pointer off the bar, or check it through logged numbers (Activity.dropdown,
+  dropdown.presence, the pieces' pop per frame), which the pointer can't fake. The round-switch Control
+  Center's widgets (QuickToggle, MenuBadge) and its 43 settings were removed in the review of 2026-12-01.
+  Bar.anchorFor reads the rows' widths, so the open card and Control Center follow the bar's items when
+  they shift (a tray icon coming, the clock's dot).
+- Quick settings is macOS Tahoe's Control Center since 2026-11-30 (the user, asked about reversing the
+  2026-11-25 call below: "macOS tiles"): floating glass pieces with no card (IslandMode.bareCard: the
+  dropdown card fades away; each widgets/CcModule its own Frost + fill + GlassRim) on a 4 x 54 grid with
+  12 gaps (quickSettings.cc.*, measured on Apple's support screenshot): Wi-Fi / Bluetooth / Focus tiles
+  (circle toggles, the text opens the menu or toggles Focus; long names wrap to two lines like "Do Not /
+  Disturb"), Now Playing 2 x 2, round mic and energy-mode buttons (the latter opens the battery menu),
+  Display / Sound slider pills (Sound's end button unfolds the outputs). Keys: handleKey, reading order.
+  What follows is the history before it.
 - Quick settings stays the row of circles (2026-11-25): two redesigns were built that day and reverted at
   the user's request ("bring back the og control panel with the circles but keep the blur"): modules on
   the card after the older macOS Control Center, then macOS Tahoe's floating glass pieces (each blurred on
@@ -781,7 +898,13 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   (both panels, fixed 2026-11-17).
 
 ### Notifications
-- macOS look (2026-11-23, "more like Apple's, come from the right and be dismissed right too"): banners at
+- From the island (2026-11-30, notifications.position "center", the user: "make the notification pop from
+  the middle too"; macOS 27 shows notifications "at the top center"): banners centred under the bar, each
+  born at the notch's middle at notifications.birthScale (the notch hides it: it's drawn above the
+  cards), springing down to its place on the island's grow spring; newest on top, the others spring
+  down; a timed-out one goes back up. Its Frost waits until it's full size (the blur can't follow a
+  scale). The history stays under the clock (macOS' Notification Center: unchanged there).
+  "right" = the macOS look of 2026-11-23 ("come from the right and be dismissed right too"): banners at
   the top right under the bar (notifications.margin), sliding in from the right edge and out to it.
   Swipes (2026-11-24, the user's rule): right (drag, or scroll sideways) DELETES it, out of the history
   too; up (a banner only: drag, or scroll up) only takes it off the screen, kept in the history. The drag
@@ -829,6 +952,14 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   (notifications.edge*) + shadow. The center's header: two chips in the cards' color ("Notifications",
   Clear all), not the black pill ("it feels weird just being full black"); the dark theme's surfaces
   were lightened (#262628 / #2c2c2e) and the dropdowns got a hairline edge (panel.edge*).
+- The center pops out of the clock (2026-12-01, "a similar animation than the quick settings for the clock
+  panel"): each piece (the two header chips, the empty text, each row: its NEW / OLD chip and its card)
+  has a widgets/PopIn (notifications.center.pop.*: from 0.3 around the clock's point, the island's grow
+  spring, stagger by distance) and is drawn back in on closing; the calendar's card pops out of the same
+  clock (Dropdown). PopIn measures the point a frame after it starts and again on every step: the center
+  is placed under the calendar's card only once that card appears (measured at once: 1800 px, 200 ms
+  delays). Rows made while the center is still appearing pop too; their blur waits until they're whole
+  (NotificationCard.blurBlocked, Chip.popValue). CcModule has its own copy of the same pop.
 - The center lives under the clock (2026-11-23): Activity.center = the calendar dropdown being open;
   NotificationStack hangs the center under the calendar's card (`under`, its width, right-aligned), the
   banners still drop in under the notch. A dot after the clock while some are new (bar.clock.unseenDot).
@@ -901,8 +1032,11 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   height, growing to corners.attached by corners.notchOpenAt (60) (Config.corner), so they round out as
   it springs open. Badges and the music's cover are concentric with it (rounded squares, not circles).
 - Corners: one size per role, `corners.*` (2026-11-23: the four corner styles island.shape / shapes were
-  removed, "this makes the code clearer"). The open notch: 32 (18 was tried: "nahhh more border
-  radius"); dropdowns and cards: 18. Before that, 4 hand-tuned styles (square / soft / round / full)
+  removed, "this makes the code clearer"). Since 2026-11-30 one radius for every surface, the user: "follow
+  the same border radius for all elements": the notch (corners.island), the dropdowns, the cards, the
+  search card (corners.menu) are all 28 (Apple's Mac island measured), never more than half the height,
+  so small things are pills. Before: the open notch 32 (18 was tried: "nahhh more border radius");
+  dropdowns and cards 18. Before that, 4 hand-tuned styles (square / soft / round / full)
   each gave
   a corner per role: `island`, `attached`, `flare`, `pill` (buttons, slider, search field, the center's
   pill, bar highlights; 100 = always a pill), `row` (list/search highlights), `menu` (the dropdowns'
@@ -927,6 +1061,12 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   the 3 px gap and 38 px island put both edges mid-pixel, a faint row above and below that small corners
   (Square style) made obvious. Each edge snaps on its own (not position + size), so the content stays centred.
   Layout and transitions keep the exact size. Corner smoothing and blur weren't the cause (tested).
+- Every frosted surface has Apple's glass edge since 2026-12-01 (the user: "apply the one px fix for all blur
+  interface"): widgets/GlassRim (glass.rim.*: a 1 px line brighter along the top and bottom, a faint dark
+  hairline down the sides) on the menu card (Island.glassEdge), Control Center's pieces, the search field
+  and card, the notification cards and both kinds of chips. The flat hairlines (panel.edge*,
+  notifications.edge*) only with glass.rim.width 0. (The other 1 px fix, frostRegion's dot behind the
+  notch, already covers the whole window: there's one blur region for all of it.)
 - Frosted dropdowns (2026-11-25, the user asked whether blur should come back "instead of grey panels"):
   real compositor blur, not the old in-shell one. niri 26.04 implements ext-background-effect; Quickshell
   0.3's `BackgroundEffect.blurRegion: Region { item; radius }` (Quickshell.Wayland) asks for it on part of
@@ -942,7 +1082,7 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   in every 1.5 s, 12 s, three runs each, noisy): blur off 108 / 116 / 133 CPU ticks, on 121 / 143 / 191
   (median +23 %); none at rest. Rebuilding the regions on every sub-pixel step was worse (149 vs 112 in one
   pair): Glass coalesces (15 s: 1107 Frost changes -> 706 refreshes -> 321 updates sent). The blur can't fade,
-  so it's there only while presence > panel.blur.showAbove. "The blur gets stuck after a panel closes" (2026-11-26, not reproduced): every close / switch / banner / center / reload path in a scratch copy ended with Glass.rects empty and set_blur_region(nil) committed (WAYLAND_DEBUG). Next time it sticks: `qs ipc call glass dump` (sent = []: the stale blur is niri's). The user's niri config has a `blur` block and
+  so it's there only while presence > panel.blur.showAbove. "The blur gets stuck after a panel closes" (2026-11-26, again 2026-11-30 over a still YouTube page): the shell sent set_blur_region(nil) and kept committing (WAYLAND_DEBUG), yet niri 26.04 left the last blur on screen until something behind redrew (noctalia-dev/noctalia#4729 reports the same). Quickshell sends an empty Region as nil, so shell.qml's frostRegion is itself a 1 px rect in the notch's black middle: niri only ever sees the region change, never removed. `qs ipc call glass dump` still shows what the shell sends. The user's niri config has a `blur` block and
   an overlay layer-rule with background-effect (xray false). "Too blurry, make it more see through"
   (2026-11-25): niri's blur went from 3 passes / offset 3 to 2 / 2 (~/.config/niri/config.kdl, `niri
   validate`), the card's tint from 0.68 / 0.72 (dark / light) to 0.5 (panel.blur.opacity, one since the light theme went), then 0.62 (2026-11-26, "a bit more dim, so
@@ -970,7 +1110,12 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   open) and keeps its look; resets, menus closing, animations stopping wait for `onScreen` (IslandMode:
   active or still fading) to go false. Moving things (music bars, the low battery pulse, ripples) keep
   moving until then. New modes follow the same rule.
-- Motion was made a touch smoother on 2026-11-23 ("make all animation a bit smoother"): island.expand
+- Springs since 2026-11-30: island.expand 0.37 s / 0.75, fitted to Apple's Mac island growing (six
+  curves from a 30 fps recording, error < 0.002: ~2 % overshoot); island.shrink 0.37 / 0.92 (no
+  recording of it shrinking: an estimate, no overshoot); niri mirrors them (stiffness 288). Content:
+  the old content blurs away at once, the new one stretches in blurred and is sharp in ~0.17 s (fadeIn
+  200, no pop: the shape's overshoot is the bounce). Before: made a touch smoother on 2026-11-23 ("make
+  all animation a bit smoother"): island.expand
   0.55 s / 0.84, shrink 0.42 / 0.88 (niri's window-open / close mirrored: stiffness 131 / 224), list
   highlight 0.42 / 0.84, fades +20-40 ms (fadeIn 300, fadeOut 280, colorFade 300, hoverFade 160).
 - Closing must react on the first frame (Apple-style): fast-start curves (OutCubic, springs from rest) for

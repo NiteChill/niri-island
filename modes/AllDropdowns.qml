@@ -22,9 +22,6 @@ Item {
     CalendarMode {
         name: "calendar"
     }
-    QuickSettingsMode {
-        name: "quickSettings"
-    }
     // the bar's app name: what to do with the focused window
     MenuMode {
         name: "app"

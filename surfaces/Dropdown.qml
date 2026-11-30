@@ -10,8 +10,10 @@ import "../widgets"
 // from one dropdown to another springs the card to the new size and slides it under the new icon, the
 // contents crossfading (IslandMode). Each hangs centred under the bar item it comes from (Bar.anchorFor),
 // kept panel.margin inside the screen; the others (search, wallpaper, screenshots) under the notch.
-// Opening from nothing: the card appears at its size and place (no spring from the last one) and fades in;
-// closing fades it out where it is. Between dropdowns the card morphs (size and place) and the contents
+// Opening from nothing: the card pops out of its icon (Liquid Glass: a menu "pops open" out of its button):
+// at its size and place, grown from panel.appear.popFrom around the icon's point as it fades in; closing
+// (or switching to quick settings, which has its own surface) draws it back into that icon. Its blur shows
+// only once it's fully there (the blur can't scale with it). Between dropdowns the card morphs (size and place) and the contents
 // only crossfade (Island.plainFade). Frosted (panel.blur, 2026-11-25): see-through, niri blurring behind it (Frost).
 Item {
     id: drop
@@ -26,7 +28,8 @@ Item {
     signal holdKeyboard()
 
     readonly property alias surface: surface
-    readonly property string name: Activity.dropdown
+    // quick settings has its own surface (ControlCenter.qml): for this card, it's closed
+    readonly property string name: Activity.dropdown === "quickSettings" ? "" : Activity.dropdown
     readonly property bool shown: name !== ""
     // where it hangs: the middle of the bar item, else the middle of the screen
     function anchorOf(n) {
@@ -88,9 +91,11 @@ Item {
         y: surface.y
         width: surface.width
         height: surface.height
-        radius: Config.corner("menu", surface.height)
-        // (read by Frost: the blur goes once the card is mostly faded, panel.blur.showAbove)
+        radius: Config.corner("dropdown", surface.height)
+        // (read by Frost: the blur goes once the card is mostly faded, panel.blur.showAbove); only while it's
+        // fully there: popping or retracting, the card is scaled and the blurred box isn't
         opacity: drop.presence
+        active: drop.presence >= Config.panel.appear.blurAbove
     }
 
     Island {
@@ -99,13 +104,16 @@ Item {
         current: ""
         x: drop.surfaceX
         attached: false
-        cornerRole: "menu"
+        cornerRole: "dropdown"
         restHeight: 0
         minWidth: 0
         keepSize: true
         fill: drop.cardFill
         edgeColor: Qt.alpha(Config.theme.border, Config.panel.edgeOpacity)
-        edgeWidth: Config.panel.edgeWidth
+        // Apple's glass edge (widgets/GlassRim, glass.rim.*) like every frosted surface; the flat hairline
+        // (panel.edge*) only with it off
+        glassEdge: Config.glass.rim.width > 0
+        edgeWidth: Config.glass.rim.width > 0 ? 0 : Config.panel.edgeWidth
         textColor: Config.theme.text
         secondaryColor: Config.theme.secondary
         keyboardOpened: drop.keyboardOpened
@@ -116,6 +124,13 @@ Item {
         opacity: drop.presence
         visible: drop.presence > 0
         plainFade: true
+        // grows out of / shrinks into its icon: around the anchor's point on the bar
+        transform: Scale {
+            origin.x: drop.anchorX - surface.x
+            origin.y: Config.bar.height / 2 - drop.y
+            xScale: Config.panel.appear.popFrom + (1 - Config.panel.appear.popFrom) * drop.presence
+            yScale: Config.panel.appear.popFrom + (1 - Config.panel.appear.popFrom) * drop.presence
+        }
 
         onRequestState: name => drop.requestState(name)
         onHoldKeyboard: drop.holdKeyboard()

@@ -82,7 +82,9 @@ Item {
                 y: sectionItem.gap
                 height: list.cfg.headerHeight
                 verticalAlignment: Text.AlignVCenter
-                font.pixelSize: Config.activity.captionSize
+                // macOS Tahoe's group titles: the text size, bold, in the secondary color
+                font.pixelSize: list.cfg.sectionSize
+                font.weight: list.cfg.sectionWeight
                 color: palette.placeholderText
                 text: sectionItem.section === "saved" ? list.savedTitle : list.otherTitle
             }
@@ -94,7 +96,8 @@ Item {
             visible: view.count > 0 && opacity > 0
             width: view.width
             height: list.cfg.rowHeight
-            radius: Config.corner("row", height)
+            // concentric with the menu card's corner (corners.dropdown)
+            radius: Config.inner(Config.corner("dropdown", Config.panel.width), Config.panel.padding, height)
             color: palette.windowText
             opacity: listHover.hovered || list.keyShown ? list.cfg.selectedOpacity : 0
             Behavior on opacity {

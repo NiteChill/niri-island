@@ -3,10 +3,12 @@ import QtQuick
 import "../services"
 
 // A piece of glass popping out of a point and drawn back into it (Liquid Glass: a menu "pops open" out of the
-// button it belongs to): put one in the piece, give it the point (`source`, in the window's coordinates:
-// the bar icon's middle) and `shown`; the piece then uses `scale`, `origin` and `value`:
-//     transform: Scale { origin.x: pop.origin.x; origin.y: pop.origin.y; xScale: pop.scale; yScale: pop.scale }
-//     opacity: pop.opacity
+// button it belongs to): put one in the piece, give it the point (`source`: in the window's coordinates,
+// the bar icon's middle, or in `sourceIn`'s) and `shown`; the piece then uses `origin`, `popScale`,
+// `popOpacity` and `value`:
+//     transform: Scale { origin.x: pop.origin.x; origin.y: pop.origin.y; xScale: pop.popScale; yScale: pop.popScale }
+//     opacity: pop.popOpacity
+// Used by the notification center's pieces and by every Control Center piece (CcModule).
 // `shown` going true: after a delay growing with the piece's distance from the point (`stagger` ms per
 // 100 px, the nearest first), `value` springs 0 -> 1 (`spring`); going false, it eases back to 0 over
 // `retract` ms (no bounce). Created while shown: at once, unless `animateAtStart` (the piece was created by
@@ -18,6 +20,8 @@ Item {
     property Item target: parent
     property bool shown: false
     property point source: Qt.point(0, 0)
+    // the item `source` is given in (null = the window)
+    property Item sourceIn: null
     property real from: 0.3
     property var spring: Config.island.expand
     property real stagger: 0
@@ -36,7 +40,7 @@ Item {
         if (!target || !target.parent)
             return;
         // through the parent: the target's own Scale must not bend the mapping
-        const p = target.parent.mapFromItem(null, source.x, source.y);
+        const p = target.parent.mapFromItem(sourceIn, source.x, source.y);
         origin = Qt.point(p.x - target.x, p.y - target.y);
     }
     // (measured a frame after the opening starts, and again on every step: the piece may not be in its

@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 
 // Every dropdown, by name (the name Activity.open takes). Put once inside the dropdown surface's Island
 // (surfaces/Dropdown.qml): a new dropdown is registered here only, and opened from a bar item, the
@@ -25,8 +26,8 @@ Item {
     // the bar's app name: what to do with the focused window
     MenuMode {
         name: "app"
-        title: Sys.focusedApp
-        subtitle: Sys.focusedTitle !== Sys.focusedApp ? Sys.focusedTitle : ""
+        title: Sys.Niri.focusedApp
+        subtitle: Sys.Niri.focusedTitle !== Sys.Niri.focusedApp ? Sys.Niri.focusedTitle : ""
         items: Config.bar.appMenu.items
     }
     // a tray icon's menu (the app's own, drawn here)

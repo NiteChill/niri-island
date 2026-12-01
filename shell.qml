@@ -10,18 +10,21 @@ import "modes"
 import "surfaces"
 import "widgets"
 import "services"
+import "services/system" as Sys
 
 // Entry point. One window across the top of the screen (the whole screen tall, but it only takes the
 // pointer where something is drawn: see `mask`) holding, bottom to top:
 //  - the bar (surfaces/Bar.qml): the focused app and the workspaces at the left, the tray, status icons,
 //    quick settings and the clock at the right, each opening its dropdown
-//  - the notifications (surfaces/NotificationStack.qml): cards sliding in at the top right, the center
-//    under the clock's calendar
+//  - the notifications (surfaces/NotificationStack.qml): cards born at the notch's middle and springing
+//    down under it (notifications.position; "right" = the top right), the center under the clock's calendar
 //  - the dropdowns' card (surfaces/Dropdown.qml), under the bar item it was opened from
 //  - the notch (island/Island.qml + modes/AllModes.qml): what happens now (volume, alerts, the music) and
 //    what it holds (the shelf: drop files on it); a click opens the player or the shelf. The launcher's
 //    card of apps and results hangs under it (underNotch); a second live activity sits in a bubble beside
 //    it (surfaces/IslandBubble.qml)
+// The dock (surfaces/Dock.qml) has a window of its own at the bottom (dockWindow; dockReserve keeps its
+// height free for it).
 // Activity says what is open and what the notch shows; `qs ipc call island toggle <name>` opens anything.
 ShellRoot {
     id: root
@@ -73,11 +76,11 @@ ShellRoot {
         // the music: "play-pause", "next", "previous"
         function media(action: string): void {
             if (action === "play-pause")
-                Sys.mediaPlayPause();
+                Sys.Media.mediaPlayPause();
             else if (action === "next")
-                Sys.mediaNext();
+                Sys.Media.mediaNext();
             else if (action === "previous")
-                Sys.mediaPrevious();
+                Sys.Media.mediaPrevious();
         }
     }
 
@@ -182,6 +185,16 @@ ShellRoot {
             y: island.y + island.height / 2
             width: 1
             height: 1
+        }
+        // every change of the blurred areas is followed by frames, so niri applies it (widgets/BlurKick)
+        BlurKick {
+            id: topKick
+        }
+        Connections {
+            target: Glass
+            function onRectsChanged() {
+                topKick.kick();
+            }
         }
         Instantiator {
             id: frostRegions
@@ -321,7 +334,7 @@ ShellRoot {
             onHoldKeyboard: root.holdKeyboard()
         }
 
-        // Drop files on the notch: it becomes the drop zone (DropMode), the shelf takes them (Sys.shelfAdd).
+        // Drop files on the notch: it becomes the drop zone (DropMode), the shelf takes them (Sys.Shelf.shelfAdd).
         // Not the notch's own size: dragged over the big open shelf, the notch shrank to the drop zone, out
         // from under the pointer, the drag "left", the shelf grew back under it, the drag "entered"... a
         // loop. While a drag is over it, it keeps the size the notch had when the drag came (or the drop
@@ -347,7 +360,7 @@ ShellRoot {
             onExited: dropLeave.restart()
             onDropped: drop => {
                 dropLeave.stop();
-                Sys.shelfAdd(drop.urls);
+                Sys.Shelf.shelfAdd(drop.urls);
                 drop.accept(Qt.CopyAction);
                 Activity.dropping = false;
             }
@@ -436,6 +449,104 @@ ShellRoot {
             AllModes {}
 
         }
+    }
+
+    // the dock (surfaces/Dock.qml), at the bottom of the bar's screen: a window the whole screen tall (its
+    // menus and the click outside them need the room) that takes the pointer only where the dock is drawn,
+    // and ignores the space windows keep free (it would be laid out under the bar's); dockReserve keeps the
+    // dock's height free at the bottom so windows stop above it.
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        id: dockWindow
+        screen: Quickshell.screens[0]
+        visible: Config.dock.enabled
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-dock"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        exclusionMode: ExclusionMode.Ignore
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        color: "transparent"
+        mask: Region {
+            item: dock.zoneItem
+            Region {
+                item: dock.edgeItem
+            }
+            Region {
+                item: dock.outsideItem
+            }
+            Region {
+                item: dockMenuArea
+            }
+        }
+        // niri blurs behind the glass, the name above an icon and the menu (the glass never has no size,
+        // so niri never gets an empty region: see topBar's frostRegion)
+        BackgroundEffect.blurRegion: Region {
+            x: dock.glassRect.x
+            y: dock.glassRect.y
+            width: dock.glassRect.width
+            height: dock.glassRect.height
+            radius: dock.corner
+            Region {
+                x: dock.labelRect.x
+                y: dock.labelRect.y
+                width: dock.labelRect.width
+                height: dock.labelRect.height
+                radius: dock.labelRect.height / 2
+            }
+            Region {
+                x: dock.menuBlurRect.x
+                y: dock.menuBlurRect.y
+                width: dock.menuBlurRect.width
+                height: dock.menuBlurRect.height
+                radius: Config.corner("dropdown", dock.menuCardHeight) * dock.menuPopScale
+            }
+        }
+        // every change of the blurred areas is followed by frames, so niri applies it (widgets/BlurKick)
+        BlurKick {
+            id: dockKick
+            y: dockWindow.height - 1
+        }
+        Connections {
+            target: dock
+            function onBlurSignatureChanged() {
+                dockKick.kick();
+            }
+        }
+        Item {
+            id: dockMenuArea
+            x: dock.menuRect.x
+            y: dock.menuRect.y
+            width: dock.menuRect.width
+            height: dock.menuRect.height
+        }
+        Dock {
+            id: dock
+            anchors.fill: parent
+        }
+    }
+    // keeps the dock's height free at the bottom of the screen (nothing drawn, takes no clicks)
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        id: dockReserve
+        screen: Quickshell.screens[0]
+        visible: Config.dock.enabled && dock.reserved > 0
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.namespace: "quickshell-dock-space"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        exclusiveZone: dock.reserved
+        implicitHeight: Math.max(1, dock.reserved)
+        anchors {
+            bottom: true
+            left: true
+            right: true
+        }
+        color: "transparent"
+        mask: Region {}
     }
 
     // click outside to close, on the other screens (the bar's screen has its own: topBar's `outside`):

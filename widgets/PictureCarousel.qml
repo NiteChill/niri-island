@@ -5,6 +5,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 
 import "../services"
+import "../services/system" as Sys
 
 // A carousel of pictures (the wallpaper picker and the shelf, in the notch; look in `carousel.*`): the selected
 // card in front, carousel.side.count neighbours behind it on each side (smaller, turned, darker), the
@@ -20,7 +21,7 @@ import "../services"
 // to a narrow card, further from a wide one (side.offset is the spacing of the widest cards).
 // dragOut: the front card can be dragged up or down out of the island and dropped anywhere that takes
 // files (a mail being written, a browser's upload area, a chat, a folder): a real drag of the file, as a
-// file:// address and as a file transfer portal key (Sys.offerFile: sandboxed apps get the file itself,
+// file:// address and as a file transfer portal key (Sys.Shelf.offerFile: sandboxed apps get the file itself,
 // not a path they can't open). While it runs, Activity.draggingOut keeps the panel open and lets the
 // drop reach the window under the pointer.
 Item {
@@ -330,11 +331,11 @@ Item {
         enabled: carousel.dragOut && carousel.count > 0
         readonly property string path: carousel.count > 0 ? carousel.pictures[carousel.selected] || "" : ""
         // the portal key for it (asked for as soon as it's in front, so it's there when the drag starts)
-        readonly property string key: path ? Sys.transferKeys[path] || "" : ""
+        readonly property string key: path ? Sys.Shelf.transferKeys[path] || "" : ""
         // (again whenever the keys are gone: the helper stops when the panel closes)
-        readonly property bool wantsKey: enabled && path !== "" && key === "" && Sys.fileTransfer
+        readonly property bool wantsKey: enabled && path !== "" && key === "" && Sys.Shelf.fileTransfer
         onWantsKeyChanged: if (wantsKey)
-            Sys.offerFile(path)
+            Sys.Shelf.offerFile(path)
         Drag.dragType: Drag.None   // started by hand (startDrag), see lift below
         Drag.supportedActions: Qt.CopyAction
         Drag.proposedAction: Qt.CopyAction

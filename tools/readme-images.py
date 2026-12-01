@@ -72,15 +72,16 @@ PALETTES = [
 
 
 def stage(work, pics):
-    sys_qml = os.path.join(work, "services", "Sys.qml")
-    patch(sys_qml, "    readonly property date time: clock.date ? clock.date : new Date()",
+    def sys_qml(name):
+        return os.path.join(work, "services", "system", name + ".qml")
+    patch(sys_qml("Clock"), "    readonly property date time: clock.date ? clock.date : new Date()",
           "    readonly property date time: new Date(2026, 5, 9, 9, 41)")
-    patch(sys_qml, '"ssid": _wifiActive ? (_wifiActive.ssid || _wifiActive.name || "") : "",', '"ssid": _wifiActive ? "Home" : "",')
-    patch(sys_qml, '"name": _wifiActive ? (_wifiActive.name || "") : "",', '"name": _wifiActive ? "Home" : "",')
-    patch(sys_qml, '"name": connected.length > 0 ? connected[0].name : "",', '"name": connected.length > 0 ? "Buds" : "",')
-    patch(sys_qml, '"description": n.description || n.nickname || n.name,', '"description": !!def && def.name === n.name ? "Buds" : "Speakers",')
-    patch(sys_qml, "    readonly property var trayItems: SystemTray.items.values", "    readonly property var trayItems: []")
-    patch(sys_qml, "    readonly property var media: {", """    // the made-up song, from the start: the real one never shows
+    patch(sys_qml("Wifi"), '"ssid": _wifiActive ? (_wifiActive.ssid || _wifiActive.name || "") : "",', '"ssid": _wifiActive ? "Home" : "",')
+    patch(sys_qml("Wifi"), '"name": _wifiActive ? (_wifiActive.name || "") : "",', '"name": _wifiActive ? "Home" : "",')
+    patch(sys_qml("Bluetooth"), '"name": connected.length > 0 ? connected[0].name : "",', '"name": connected.length > 0 ? "Buds" : "",')
+    patch(sys_qml("Audio"), '"description": n.description || n.nickname || n.name,', '"description": !!def && def.name === n.name ? "Buds" : "Speakers",')
+    patch(sys_qml("Tray"), "    readonly property var trayItems: SystemTray.items.values", "    readonly property var trayItems: []")
+    patch(sys_qml("Media"), "    readonly property var media: {", """    // the made-up song, from the start: the real one never shows
     property bool demoPlaying: true
     readonly property var media: demoPlaying ? ({
             "active": true, "playing": true, "title": "Golden Hour Drive", "artist": "Neon Coast", "album": "",
@@ -88,15 +89,15 @@ def stage(work, pics):
             "canPrevious": true, "canSeek": true
         }) : _realMedia
     readonly property var _realMedia: {""" % pics["cover"])
-    patch(sys_qml, "    function mediaPositionNow() {", "    function mediaPositionNow() {\n        if (demoPlaying)\n            return 83;")
-    patch(sys_qml, "    readonly property bool mediaFocused: {",
+    patch(sys_qml("Media"), "    function mediaPositionNow() {", "    function mediaPositionNow() {\n        if (demoPlaying)\n            return 83;")
+    patch(sys_qml("Media"), "    readonly property bool mediaFocused: {",
           "    readonly property bool mediaFocused: demoPlaying ? false : _realMediaFocused\n    readonly property bool _realMediaFocused: {")
-    patch(sys_qml, "    readonly property real mediaRate: _anchorRate", "    readonly property real mediaRate: demoPlaying ? 0 : _anchorRate")
+    patch(sys_qml("Media"), "    readonly property real mediaRate: _anchorRate", "    readonly property real mediaRate: demoPlaying ? 0 : _anchorRate")
     # only what the script shows: no alerts from the real computer (the music's base layer and panels pass)
     patch(os.path.join(work, "services", "Activity.qml"), "    function show(kind, key, cls, data, timeout) {",
           "    function show(kind, key, cls, data, timeout) {\n        if (cls !== \"nowPlaying\" && cls !== \"panel\")\n            return;")
     patch(os.path.join(work, "modes", "SearchMode.qml"), "    readonly property var layout: Config.search",
-          "    readonly property var layout: Config.search\n    readonly property var demoInput: input")
+          "    readonly property var layout: Config.search\n    readonly property var demoInput: content.input")
 
     path = os.path.join(work, "config", "schema.json")
     schema = json.load(open(path))
@@ -111,6 +112,7 @@ def stage(work, pics):
 
 TESTER = r"""import QtQuick
 import "services"
+import "services/system" as Sys
 
 // readme-images.py: each scene, settled, grabbed at %(scale)dx
 Item {
@@ -129,7 +131,7 @@ Item {
         return null;
     }
     function notes() {
-        const now = Sys.time.getTime();
+        const now = Sys.Clock.time.getTime();
         const rows = [
             ["Messages", "Alex", "Dinner at 8? I booked the place by the river.", "%(avatar)s", 0],
             ["Calendar", "Design review", "In 15 minutes, room 2", "", 4],
@@ -141,7 +143,7 @@ Item {
                 "time": now - rows[i][4] * 60000, "pile": "", "width": 0, "height": 0, "section": "new", "leaving": false });
     }
     function setUp(name) {
-        Sys.focusedApp = "Files";
+        Sys.Niri.focusedApp = "Files";
         if (name === "hero")
             Activity.open("quickSettings");
         else if (name === "notifications") {
@@ -161,7 +163,7 @@ Item {
             Activity.open("media");
         else if (name === "shelf")
             Activity.open("shelf");
-        Qt.callLater(() => console.warn("DEMO-STATE", name, Sys.media.title, Activity.current ? Activity.current.kind : "-"));
+        Qt.callLater(() => console.warn("DEMO-STATE", name, Sys.Media.title, Activity.current ? Activity.current.kind : "-"));
     }
     Component.onCompleted: notes()
     // one scene every 2.2 s: grab it, and only once the grab is saved, set up the next one (changing
@@ -181,7 +183,7 @@ Item {
         interval: 2200
         running: true
         onTriggered: {
-            Sys.focusedApp = "Files";
+            Sys.Niri.focusedApp = "Files";
             if (t.index < 0) {
                 t.next();
                 return;
@@ -287,7 +289,7 @@ def main():
         g["hero"].crop((0, 0, W, 400 * SCALE)).save(os.path.join(DOCS, "hero.png"), optimize=True)
         # the panels: four tiles in a 2 x 2 grid
         tw, th = 760 * SCALE, 560 * SCALE
-        tiles = [right(g["notifications"], tw, th), right(g["calendar"], tw, th), middle(g["search"], tw, th), middle(g["player"], tw, th)]
+        tiles = [middle(g["notifications"], tw, th), right(g["calendar"], tw, th), middle(g["search"], tw, th), middle(g["player"], tw, th)]
         gap = 24 * SCALE
         grid = Image.new("RGBA", (2 * tw + 3 * gap, 2 * th + 3 * gap), (0, 0, 0, 0))
         for i, tile in enumerate(tiles):

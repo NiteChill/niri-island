@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 
 // Speaker icon, like the Wi-Fi icon: the full speaker (every wave) dimmed (bar.overlayOpacity) with the waves
 // for the real level bright on top (volume.icons share one drawing, so they line up); muted = the
@@ -8,8 +9,8 @@ import "../services"
 Item {
     id: speaker
 
-    property real level: Sys.audio.volume
-    property bool muted: Sys.audio.muted
+    property real level: Sys.Audio.audio.volume
+    property bool muted: Sys.Audio.audio.muted
     property color tint: palette.windowText
 
     readonly property var vol: Config.volume

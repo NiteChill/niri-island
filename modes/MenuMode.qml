@@ -3,13 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
 // A menu dropdown, like a macOS menu: an optional title (and a grey line under it), then rows (icon +
 // name), in groups split by a thin line. Used by the bar's app name (the window's actions) and its logo
 // (the system's). `items` is a menuList setting: each row runs its `command` ({id} = the focused window,
-// Sys.runMenuCommand) or opens something (`open`: a dropdown, "notifications", "media"); `confirm` asks for
+// Sys.Niri.runMenuCommand) or opens something (`open`: a dropdown, "notifications", "media"); `confirm` asks for
 // a second click (the row says panel.menu.confirmText for panel.menu.confirmTimeout); `danger` = red;
 // `separator` = a line above it. A row whose command needs the focused window ({id}) is dimmed and does
 // nothing without one. The highlight springs to the row under the pointer or the keyboard's (Up / Down,
@@ -20,10 +21,10 @@ IslandMode {
     property string title
     property string subtitle
     property var items: []
-    // a row's title and icon now: a row with `state` (a key of Sys.focusedState: floating, maximized,
+    // a row's title and icon now: a row with `state` (a key of Sys.Niri.focusedState: floating, maximized,
     // fullscreen) shows its `onTitle` / `onIcon` while that state is on (Float -> Tile, Maximize -> Restore)
     function stateOn(it) {
-        return !!it && !!it.state && !!Sys.focusedState[it.state];
+        return !!it && !!it.state && !!Sys.Niri.focusedState[it.state];
     }
     function titleOf(it) {
         return stateOn(it) && it.onTitle ? it.onTitle : it.title;
@@ -51,7 +52,7 @@ IslandMode {
     }
     function usable(i) {
         const it = items[i];
-        return !!it && !(Sys.focusedWindow < 0 && (it.command || []).some(a => a.indexOf("{id}") >= 0));
+        return !!it && !(Sys.Niri.focusedWindow < 0 && (it.command || []).some(a => a.indexOf("{id}") >= 0));
     }
 
     implicitWidth: look.width
@@ -82,7 +83,7 @@ IslandMode {
             return;
         }
         if (it.command)
-            Sys.runMenuCommand(it.command);
+            Sys.Niri.runMenuCommand(it.command);
         requestState("idle");
     }
 

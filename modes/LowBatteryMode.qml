@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
@@ -12,7 +13,7 @@ IslandMode {
     id: mode
 
     readonly property var layout: Config.lowBattery
-    readonly property bool saving: Sys.battery.profile === "powerSaver"
+    readonly property bool saving: Sys.Power.battery.saver
     readonly property real restHeight: island ? island.restHeight : 0
 
     implicitWidth: layout.width
@@ -65,7 +66,7 @@ IslandMode {
             tint: mode.saving ? Config.colors.powerSaver : palette.windowText
             solid: mode.saving
             clickable: true
-            onClicked: Sys.setPowerProfile("powerSaver")
+            onClicked: Sys.Power.setPowerSaver(true)
         }
 
         StyledText {
@@ -89,7 +90,7 @@ IslandMode {
                 "tnum": 1
             }
             color: Config.colors.danger
-            text: Sys.battery.percentage + "%"
+            text: Sys.Power.battery.percentage + "%"
         }
 
         // battery: dim outline, red fill clipped to the level
@@ -109,7 +110,7 @@ IslandMode {
                 opacity: Config.bar.overlayOpacity
             }
             Item {
-                width: parent.width * Sys.battery.level
+                width: parent.width * Sys.Power.battery.level
                 height: parent.height
                 clip: true
                 Icon {

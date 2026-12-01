@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 
 // Island mode (an activity, put up by Activity when the computer powers off or restarts): "bye bye"
@@ -13,7 +14,7 @@ IslandMode {
     id: mode
 
     readonly property var look: Config.goodbye
-    readonly property var art: Config.handwriting(look.handwriting)
+    readonly property var art: Svg.handwriting(look.handwriting)
     // viewBox units -> px
     readonly property real k: art && art.h > 0 ? look.size / art.h : 0
     readonly property real writingWidth: art ? art.w * k : 0
@@ -49,7 +50,7 @@ IslandMode {
         // really shutting down: let the system go (the island keeps saying bye bye until the screen goes
         // dark); a preview (qs ipc call island goodbye): give the island back
         ScriptAction {
-            script: Sys.shuttingDown ? Sys.releaseShutdown() : Activity.dismiss("goodbye")
+            script: Sys.Session.shuttingDown ? Sys.Session.releaseShutdown() : Activity.dismiss("goodbye")
         }
     }
 

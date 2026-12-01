@@ -3,16 +3,17 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
 // The wallpaper picker, grown out of the notch (the logo's menu, the launcher, IPC): the pictures of the
-// wallpaper folder (Sys.wallpapers) in a PictureCarousel (cards in the screen's proportions; its look and
+// wallpaper folder (Sys.Wallpapers.wallpapers) in a PictureCarousel (cards in the screen's proportions; its look and
 // motion are `carousel.*`, shared with the shelf).
 // The wallpaper in use wears the check badge; the selected picture's name sits above the cards, or under
 // them (carousel.name.position), and rolls when it changes.
 // Left / Right (or the wheel, a drag, a click on a side card) pick; Enter (or a click on the front card)
-// applies it (Sys.setWallpaper: the desktop Settings app's own swaybg line, so the app agrees). Past the
+// applies it (Sys.Wallpapers.setWallpaper: the desktop Settings app's own swaybg line, so the app agrees). Past the
 // ends the row bumps. Each opening starts on the wallpaper in use.
 IslandMode {
     id: mode
@@ -22,7 +23,7 @@ IslandMode {
     launcher: Config.wallpaper.launcher
 
     // the pictures shown: Sys's list, frozen while the panel animates out
-    property var pictures: Sys.wallpapers
+    property var pictures: Sys.Wallpapers.wallpapers
     readonly property int count: pictures.length
 
     // the launcher's width and padding (search.width / padding)
@@ -36,10 +37,10 @@ IslandMode {
 
     // the list changed (or the panel opened): find the selection again by its picture, jumping
     function relocate() {
-        row.relocate(followCurrent ? Sys.wallpaper : row.selectedPath);
+        row.relocate(followCurrent ? Sys.Wallpapers.wallpaper : row.selectedPath);
     }
     Connections {
-        target: Sys
+        target: Sys.Wallpapers
         function onWallpaperChanged() {
             if (mode.active && mode.followCurrent)
                 mode.relocate();
@@ -50,7 +51,7 @@ IslandMode {
     function apply(byKey) {
         if (count === 0)
             return;
-        Sys.setWallpaper(pictures[row.selected]);
+        Sys.Wallpapers.setWallpaper(pictures[row.selected]);
         row.press();
         if (!look.applyCloses)
             return;
@@ -69,8 +70,8 @@ IslandMode {
 
     onActiveChanged: {
         if (active) {
-            pictures = Qt.binding(() => Sys.wallpapers);
-            Sys.refreshWallpapers();
+            pictures = Qt.binding(() => Sys.Wallpapers.wallpapers);
+            Sys.Wallpapers.refreshWallpapers();
             relocate();
         } else
             pictures = pictures;
@@ -99,7 +100,7 @@ IslandMode {
             // cards in the screen's proportions (or carousel.card.ratio)
             ratio: Config.carousel.card.ratio > 0 ? Config.carousel.card.ratio : (mode.island && mode.island.screenHeight > 0 ? mode.island.screenWidth / mode.island.screenHeight : 1)
             pictures: mode.pictures
-            markedPath: Sys.wallpaper
+            markedPath: Sys.Wallpapers.wallpaper
             onPicked: mode.followCurrent = false
             // (here, not on the mode: the carousel must already have the new list)
             onPicturesChanged: if (mode.active)

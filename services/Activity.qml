@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "system" as Sys
 
 // What is open and what the notch shows.
 //
@@ -124,12 +125,12 @@ Singleton {
     // small navbar of icons sits on top to switch (NotchTabs, `notchTabs`). A click opens the one that
     // matters now: something put on the shelf in the last island.tabs.recent seconds (a drop, a
     // screenshot), else the music when there is some, else the shelf (empty: where things go).
-    readonly property bool notchTabs: Sys.media.active && Sys.shelf.length > 0
+    readonly property bool notchTabs: Sys.Media.media.active && Sys.Shelf.shelf.length > 0
     function openNotch() {
         if (_goodbye)
             return;
-        const recent = Sys.shelfTouched > 0 && Date.now() - Sys.shelfTouched < Config.island.tabs.recent * 1000;
-        open(recent || !Sys.media.active ? "shelf" : "media");
+        const recent = Sys.Shelf.shelfTouched > 0 && Date.now() - Sys.Shelf.shelfTouched < Config.island.tabs.recent * 1000;
+        open(recent || !Sys.Media.media.active ? "shelf" : "media");
     }
     // the other tab (Tab / a click on its icon)
     function switchNotchTab() {
@@ -138,7 +139,7 @@ Singleton {
     }
 
     // dragged over the notch: it becomes a small drop zone (DropMode, class "drop", first in
-    // island.priority); dropped, the shelf opens on what came in (Sys.shelfAdded)
+    // island.priority); dropped, the shelf opens on what came in (Sys.Shelf.shelfAdded)
     onDroppingChanged: {
         if (dropping)
             show("drop", "drop", "drop", null, 0);
@@ -146,7 +147,7 @@ Singleton {
             dismiss("drop");
     }
     Connections {
-        target: Sys
+        target: Sys.Shelf
         function onShelfAdded(path) {
             root.open("shelf");
         }
@@ -158,20 +159,20 @@ Singleton {
         dismiss("panel");
     }
 
-    // ---- goodbye: the computer is powering off or restarting (Sys.shuttingDown, goodbye.enabled) ----
+    // ---- goodbye: the computer is powering off or restarting (Sys.Session.shuttingDown, goodbye.enabled) ----
     // Everything goes (whatever is open closes), the island writes "bye bye" (GoodbyeMode), then the system
     // goes down. Not in island.priority: it clears the queue and nothing can be added until the shutdown is
     // cancelled.
     property bool _goodbye: false
     Connections {
-        target: Sys
+        target: Sys.Session
         function onShuttingDownChanged() {
-            if (Sys.shuttingDown && Config.goodbye.enabled) {
+            if (Sys.Session.shuttingDown && Config.goodbye.enabled) {
                 root.closeAll();
                 root._items = [];
                 root._goodbye = true;
                 root.show("goodbye", "goodbye", "goodbye", null, 0);
-            } else if (!Sys.shuttingDown && root._goodbye) {
+            } else if (!Sys.Session.shuttingDown && root._goodbye) {
                 root._goodbye = false;
                 root.dismiss("goodbye");
             }
@@ -225,7 +226,7 @@ Singleton {
         if (now - _lastSound < all.minGap)
             return;
         _lastSound = now;
-        Sys.playSound(one.file);
+        Sys.Audio.playSound(one.file);
     }
     function dismiss(key) {
         if (!_items.some(i => i.key === key))
@@ -322,13 +323,13 @@ Singleton {
         return dropdown === "quickSettings";
     }
     function volume(action) {
-        if (!Sys.audio.ready)
+        if (!Sys.Audio.audio.ready)
             return;
         if (action === "mute")
-            Sys.toggleMute();
+            Sys.Audio.toggleMute();
         else {
             const dir = action === "down" ? -1 : 1;
-            const moved = Sys.changeVolume(dir);
+            const moved = Sys.Audio.changeVolume(dir);
             // the pop-up first, then the bounce: its slider holds the bounce until it's on screen
             feedback("volume");
             if (!moved)
@@ -338,18 +339,18 @@ Singleton {
         feedback("volume");
     }
     function brightness(action) {
-        if (!Sys.brightness.ready)
+        if (!Sys.Brightness.brightness.ready)
             return;
         const dir = action === "down" ? -1 : 1;
-        const moved = Sys.changeBrightness(dir);
+        const moved = Sys.Brightness.changeBrightness(dir);
         feedback("brightness");
         if (!moved)
             bumped("brightness", dir);
     }
     function microphone() {
-        if (!Sys.audio.micReady)
+        if (!Sys.Audio.audio.micReady)
             return;
-        Sys.toggleMicMute();
+        Sys.Audio.toggleMicMute();
         feedback("microphone");
     }
 
@@ -369,7 +370,7 @@ Singleton {
     property bool _wasCharging: false
     property bool _batteryKnown: false
     function _checkBattery() {
-        const b = Sys.battery;
+        const b = Sys.Power.battery;
         if (!b.ready)
             return;
         if (b.charging !== _wasCharging || !_batteryKnown) {
@@ -401,7 +402,7 @@ Singleton {
     // Wi-Fi: joined a network (or switched to another one)
     property string _lastSsid: ""
     function _checkWifi() {
-        const ssid = Sys.wifi.connected ? Sys.wifi.ssid : "";
+        const ssid = Sys.Wifi.wifi.connected ? Sys.Wifi.wifi.ssid : "";
         if (ssid === _lastSsid)
             return;
         _lastSsid = ssid;
@@ -415,12 +416,12 @@ Singleton {
     // headphones: an external audio output became the one in use (Bluetooth, USB, jack)
     property string _lastAudioDevice: ""
     function _checkHeadphones() {
-        const name = Sys.audio.connectedDevice.trim();
+        const name = Sys.Audio.audio.connectedDevice.trim();
         if (name === _lastAudioDevice)
             return;
         _lastAudioDevice = name;
         // Bluetooth ones: the Bluetooth dropdown / quick settings show them
-        if (name !== "" && Config.headphones.enabled && !_quiet() && !(Sys.bluetooth.audioConnected && (_inQuickSettings() || dropdown === "bluetooth")))
+        if (name !== "" && Config.headphones.enabled && !_quiet() && !(Sys.Bluetooth.bluetooth.audioConnected && (_inQuickSettings() || dropdown === "bluetooth")))
             show("headphones", "headphones", "headphones", {
                 "name": name
             }, Config.headphones.timeout);
@@ -433,11 +434,11 @@ Singleton {
     // everything else (nowPlaying is last in island.priority): an alert covers it, then it comes back.
     // Paused, it stays nowPlaying.linger seconds (a click on it opens the controls to start it again).
     // While the music's own window (or browser tab) is in front, it stays out of the notch
-    // (nowPlaying.hideWhenFocused, Sys.mediaFocused); it comes back when you leave it.
+    // (nowPlaying.hideWhenFocused, Sys.Media.mediaFocused); it comes back when you leave it.
     function _checkMedia() {
-        const playing = Sys.media.playing && Sys.media.active;
-        const looking = Config.nowPlaying.hideWhenFocused && Sys.mediaFocused;
-        if (!Config.nowPlaying.enabled || !Sys.media.active || looking) {
+        const playing = Sys.Media.media.playing && Sys.Media.media.active;
+        const looking = Config.nowPlaying.hideWhenFocused && Sys.Media.mediaFocused;
+        if (!Config.nowPlaying.enabled || !Sys.Media.media.active || looking) {
             nowPlayingLinger.stop();
             dismiss("nowPlaying");
             return;
@@ -453,15 +454,15 @@ Singleton {
         id: nowPlayingLinger
         interval: Config.nowPlaying.linger * 1000
         onTriggered: {
-            if (!Sys.media.playing)
+            if (!Sys.Media.media.playing)
                 root.dismiss("nowPlaying");
         }
     }
 
-    // ---- the microphone in use (micInUse): an app recording (Sys.micUsers), like Apple's orange capsule.
+    // ---- the microphone in use (micInUse): an app recording (Sys.Audio.micUsers), like Apple's orange capsule.
     // Live (no end) while any app records; the names ride in its data ----
     function _checkMic() {
-        const users = Sys.micUsers;
+        const users = Sys.Audio.micUsers;
         if (!Config.micInUse.enabled || users.length === 0) {
             dismiss("micInUse");
             return;
@@ -479,19 +480,28 @@ Singleton {
         _checkHeadphones();
     }
     Connections {
-        target: Sys
+        target: Sys.Power
         function onBatteryChanged() {
             root._checkBattery();
         }
+    }
+    Connections {
+        target: Sys.Wifi
         function onWifiChanged() {
             root._checkWifi();
         }
+    }
+    Connections {
+        target: Sys.Audio
         function onAudioChanged() {
             root._checkHeadphones();
         }
         function onMicUsersChanged() {
             root._checkMic();
         }
+    }
+    Connections {
+        target: Sys.Media
         function onMediaChanged() {
             root._checkMedia();
         }
@@ -507,11 +517,11 @@ Singleton {
     }
 
     // do not disturb (the Focus switch): notifications go to the center without a card dropping in, except
-    // critical ones (notifications.dndAllowsCritical). It's the desktop's setting (Sys.systemFocus,
+    // critical ones (notifications.dndAllowsCritical). It's the desktop's setting (Sys.Desktop.systemFocus,
     // gsettings show-banners), so the settings app shows the same and it survives restarts.
-    readonly property bool doNotDisturb: Sys.systemFocus === true
+    readonly property bool doNotDisturb: Sys.Desktop.systemFocus === true
     function setDoNotDisturb(on) {
-        Sys.setSystemFocus(on);
+        Sys.Desktop.setSystemFocus(on);
     }
 
     IpcHandler {

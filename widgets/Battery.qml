@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 
 import "../services"
+import "../services/system" as Sys
 
 // Classic battery icon in the battery color: bright up to the level, dim after it.
 // The level spans the whole icon, tip included (the tip lights up last).
@@ -16,10 +17,10 @@ Item {
     readonly property var icon: Config.bar.battery
 
     // the battery color by default; the bar passes white when bar.battery.colored is off
-    property color tint: Sys.battery.color
+    property color tint: Sys.Power.battery.color
     readonly property color iconColor: tint
     // 0 - 1; defaults to the real level
-    property real level: Sys.battery.level
+    property real level: Sys.Power.battery.level
     // the nub at the right end; off while a badge (the bolt, the plus) takes its place, like Material's
     // battery_android_bolt / _plus: the body alone (bar.battery.bodyIcon, the same drawing without it)
     property bool nub: true

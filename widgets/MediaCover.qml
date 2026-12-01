@@ -3,8 +3,9 @@ import QtQuick.Effects
 import QtQuick.Shapes
 
 import "../services"
+import "../services/system" as Sys
 
-// The playing track's cover (Sys.media.artUrl) as a rounded tile (`radius`: the `tile` corner by default, smoothed like the island's); without
+// The playing track's cover (Sys.Media.media.artUrl) as a rounded tile (`radius`: the `tile` corner by default, smoothed like the island's); without
 // one, a soft tile with a music note. Size it from outside; `iconSize` = the note's size.
 // Used by the media panel and the "now playing" alert (NowPlayingMode).
 Item {
@@ -17,9 +18,9 @@ Item {
     Image {
         id: cover
         anchors.fill: parent
-        readonly property bool ready: status === Image.Ready && Sys.media.artUrl !== ""
+        readonly property bool ready: status === Image.Ready && Sys.Media.media.artUrl !== ""
         visible: false
-        source: Sys.media.artUrl
+        source: Sys.Media.media.artUrl
         sourceSize.width: width * 2
         sourceSize.height: height * 2
         fillMode: Image.PreserveAspectCrop

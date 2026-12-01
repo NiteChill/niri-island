@@ -5,6 +5,7 @@ import QtQuick.Effects
 import Quickshell
 
 import "../services"
+import "../services/system" as Sys
 import "../widgets"
 
 // The bar across the top of the screen, like the macOS menu bar. Its icons are always white, over a
@@ -31,7 +32,7 @@ Item {
     // the open dropdown's card, in the bar's (the window's) coordinates (set by shell.qml)
     property rect card: Qt.rect(0, 0, 0, 0)
     // ---- fullscreen: hidden, back while the pointer is at the top edge ----
-    readonly property bool fullscreenHide: Config.bar.hideInFullscreen && Sys.fullscreen
+    readonly property bool fullscreenHide: Config.bar.hideInFullscreen && Sys.Niri.fullscreen
     // the pointer is on the top edge strip (set by shell.qml)
     property bool edgeHovered: false
     // shown over the fullscreen window: from the edge (after bar.reveal.showDelay), kept while the pointer
@@ -304,20 +305,20 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Config.bar.logo.size
                 height: width
-                name: Config.bar.logo.icons[Sys.distro] || Config.bar.logo.fallbackIcon
+                name: Config.bar.logo.icons[Sys.Desktop.distro] || Config.bar.logo.fallbackIcon
                 color: Config.colors.text
             }
         }
         BarItem {
             id: appItem
             dropdown: "app"
-            shown: Config.bar.appName.show && Sys.focusedApp !== ""
+            shown: Config.bar.appName.show && Sys.Niri.focusedApp !== ""
             onWantsOpen: bar.aimTo(dropdown)
             onLeftItem: bar.aimCancel(dropdown)
             StyledText {
                 anchors.verticalCenter: parent.verticalCenter
                 font.weight: Config.bar.appName.weight
-                text: Sys.focusedApp
+                text: Sys.Niri.focusedApp
             }
         }
 
@@ -325,23 +326,23 @@ Item {
         // a dot's own handler fired, then the item's too, so it switched and then opened the overview)
         BarItem {
             id: spaces
-            shown: Config.bar.workspaces.show && Sys.workspaces.length > 0
+            shown: Config.bar.workspaces.show && Sys.Niri.workspaces.length > 0
             clickable: true
             onClicked: (button, position) => {
                 for (let i = 0; i < dots.count; i++) {
                     const d = dots.itemAt(i);
                     if (d && d.contains(d.mapFromItem(spaces, position.x, position.y))) {
-                        Sys.focusWorkspace(d.modelData.idx);
+                        Sys.Niri.focusWorkspace(d.modelData.idx);
                         return;
                     }
                 }
-                Sys.toggleOverview();
+                Sys.Niri.toggleOverview();
             }
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 Repeater {
                     id: dots
-                    model: Sys.workspaces
+                    model: Sys.Niri.workspaces
                     delegate: Item {
                         id: space
                         required property int index
@@ -386,17 +387,17 @@ Item {
 
         // the apps' own icons (StatusNotifierItem): a click (left or right) opens its menu under it (the
         // "tray" dropdown, drawn by the shell), or does the app's main thing when it has no menu; middle
-        // click = the main thing. Lit on hover only when a click does something (Sys.trayClickable).
+        // click = the main thing. Lit on hover only when a click does something (Sys.Tray.trayClickable).
         // Optionally white (tray.monochrome)
         Repeater {
             id: tray
-            model: Config.tray.enabled ? Sys.trayItems : []
+            model: Config.tray.enabled ? Sys.Tray.trayItems : []
             delegate: BarItem {
                 id: trayItem
                 required property var modelData
                 readonly property string trayId: modelData ? modelData.id : ""
                 readonly property bool hasMenu: !!modelData && modelData.hasMenu
-                clickable: Sys.trayClickable(modelData)
+                clickable: Sys.Tray.trayClickable(modelData)
                 lit: Activity.dropdown === "tray" && Activity.trayId === trayId
                 switchable: hasMenu
                 onWantsOpen: bar.aimTo("tray:" + trayId)
@@ -405,11 +406,11 @@ Item {
                     if (button !== Qt.MiddleButton && trayItem.hasMenu)
                         Activity.toggleTray(trayItem.trayId);
                     else
-                        Sys.trayMain(trayItem.trayId);
+                        Sys.Tray.trayMain(trayItem.trayId);
                 }
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                    onWheel: event => Sys.trayScroll(trayItem.modelData, event.angleDelta.y)
+                    onWheel: event => Sys.Tray.trayScroll(trayItem.modelData, event.angleDelta.y)
                 }
                 Item {
                     anchors.verticalCenter: parent.verticalCenter
@@ -436,12 +437,27 @@ Item {
             }
         }
 
+        // Focus (do not disturb), only while it's on, like macOS's: a click opens quick settings (its switch)
+        BarItem {
+            id: focusItem
+            shown: Config.bar.focus.show && Activity.doNotDisturb
+            clickable: true
+            switchable: false
+            onClicked: Activity.toggle("quickSettings")
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Config.bar.focus.size
+                height: Config.bar.focus.size
+                name: Config.bar.focus.icon
+                color: Config.colors.text
+            }
+        }
         BarItem {
             id: batteryItem
             onWantsOpen: bar.aimTo(dropdown)
             onLeftItem: bar.aimCancel(dropdown)
             dropdown: "battery"
-            shown: Config.bar.battery.show && Sys.battery.ready
+            shown: Config.bar.battery.show && Sys.Power.battery.ready
             Row {
                 height: parent.height
                 spacing: Config.bar.battery.percentGap
@@ -453,8 +469,8 @@ Item {
                     }
                     // the alerts' battery color (green charging, yellow power saver, red low...) unless
                     // bar.battery.colored is off (white, like the other icons)
-                    color: Config.bar.battery.colored ? Sys.battery.color : Config.colors.text
-                    text: Sys.battery.percentage + "%"
+                    color: Config.bar.battery.colored ? Sys.Power.battery.color : Config.colors.text
+                    text: Sys.Power.battery.percentage + "%"
                 }
                 // like the iPhone: charging = a bolt, power saver = a plus, cut into the battery's right end
                 // (bar.battery.badge); the bolt wins when both
@@ -463,8 +479,8 @@ Item {
                     readonly property var cfg: Config.bar.battery.badge
                     // one color with the battery, like Material's battery_android_bolt / _plus
                     color: barBattery.tint
-                    readonly property bool bolt: cfg.charging && Sys.battery.charging
-                    readonly property bool plus: cfg.saver && Sys.battery.profile === "powerSaver"
+                    readonly property bool bolt: cfg.charging && Sys.Power.battery.charging
+                    readonly property bool plus: cfg.saver && Sys.Power.battery.profile === "powerSaver"
                     anchors.verticalCenter: parent.verticalCenter
                     height: parent.height
                     width: implicitWidth
@@ -480,7 +496,7 @@ Item {
                         id: barBattery
                         // the badge takes the nub's place
                         nub: !barBadge.shown
-                        tint: Config.bar.battery.colored ? Sys.battery.color : Config.colors.text
+                        tint: Config.bar.battery.colored ? Sys.Power.battery.color : Config.colors.text
                     }
                 }
             }
@@ -495,11 +511,11 @@ Item {
                 width: Config.bar.wifi.size
                 height: parent.height
                 Wifi {
-                    visible: Sys.wifi.enabled
-                    level: Sys.wifi.connected ? Sys.wifi.bars : 0
+                    visible: Sys.Wifi.wifi.enabled
+                    level: Sys.Wifi.wifi.connected ? Sys.Wifi.wifi.bars : 0
                 }
                 Icon {
-                    visible: !Sys.wifi.enabled
+                    visible: !Sys.Wifi.wifi.enabled
                     anchors.centerIn: parent
                     width: Config.bar.wifi.size
                     height: Config.bar.wifi.size
@@ -522,6 +538,23 @@ Item {
                 color: Config.colors.text
             }
         }
+        // search, where macOS 27 has Siri (the launcher is the shell's way to ask for things): opens it in
+        // the notch
+        BarItem {
+            id: searchItem
+            shown: Config.bar.search.show
+            lit: Activity.isOpen("search")
+            clickable: true
+            switchable: false
+            onClicked: Activity.toggle("search")
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Config.bar.search.size
+                height: Config.bar.search.size
+                name: Config.bar.search.icon
+                color: Config.colors.text
+            }
+        }
         BarItem {
             id: clockItem
             onWantsOpen: bar.aimTo(dropdown)
@@ -537,14 +570,14 @@ Item {
                 StyledText {
                     visible: Config.bar.clock.dateFormat !== ""
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(Sys.time, Config.bar.clock.dateFormat)
+                    text: Qt.formatDateTime(Sys.Clock.time, Config.bar.clock.dateFormat)
                     font.features: parent.features
                 }
                 StyledText {
-                    readonly property string format: Sys.hour24 ? Config.bar.clock.timeFormat : Config.bar.clock.timeFormat12h
+                    readonly property string format: Sys.Clock.hour24 ? Config.bar.clock.timeFormat : Config.bar.clock.timeFormat12h
                     visible: format !== ""
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(Sys.time, format)
+                    text: Qt.formatDateTime(Sys.Clock.time, format)
                     font.features: parent.features
                 }
                 // new notifications since the center was last open (it comes with the clock's calendar)

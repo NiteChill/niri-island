@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Shapes
 
 import "../services"
+import "../services/system" as Sys
 import "../widgets"
 
 // The bubble beside the notch: the second live activity while two run at once (Activity.bubble: the music,
@@ -174,7 +175,7 @@ Item {
                 visible: bubble.kind === "nowPlaying"
                 count: Config.nowPlaying.count
                 barHeight: bubble.look.barHeight
-                running: bubble.kind === "nowPlaying" && bubble.contentShown > 0 && Sys.media.playing
+                running: bubble.kind === "nowPlaying" && bubble.contentShown > 0 && Sys.Media.media.playing
             }
         }
 

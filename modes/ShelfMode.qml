@@ -3,20 +3,21 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
 // The shelf, grown out of the notch: what the island holds, the files of its folder (shelf.folder,
-// Sys.shelf), newest first, in the carousel the wallpaper picker uses (PictureCarousel, carousel.*).
+// Sys.Shelf.shelf), newest first, in the carousel the wallpaper picker uses (PictureCarousel, carousel.*).
 // Empty, it's just the drop zone, muted (widgets/DropZone, at its size). Things get here two ways: dropped on the notch (copied into the folder; a web picture downloaded), and
 // every screenshot, by itself (shelf.keepScreenshots). Each card shows the file: a picture as itself, any
 // other file as the desktop's thumbnail of it (a PDF's first page, a video's frame), else its type's icon
 // and its name. Above the cards, the file's name and when it arrived.
 // Left / Right, the wheel, a drag or a click on a side card pick; a click or Enter on the front card opens
-// it (Sys.openFile); Shift+Enter or a right click shows it in Files; Ctrl+C copies a picture; Delete or
+// it (Sys.Desktop.openFile); Shift+Enter or a right click shows it in Files; Ctrl+C copies a picture; Delete or
 // the × on the front card moves it to the trash; drag the front card up or down out of the island to drop
-// the file anywhere (through the file transfer portal for sandboxed apps, Sys.fileTransfer). After a drop
-// on the notch it opens on what was dropped (Sys.shelfFocus).
+// the file anywhere (through the file transfer portal for sandboxed apps, Sys.Shelf.fileTransfer). After a drop
+// on the notch it opens on what was dropped (Sys.Shelf.shelfFocus).
 IslandMode {
     id: mode
 
@@ -24,7 +25,7 @@ IslandMode {
 
     launcher: Config.shelf.launcher
     // what's held: Sys's list, frozen while the shelf animates out
-    property var items: Sys.shelf
+    property var items: Sys.Shelf.shelf
     readonly property var pictures: items.map(s => s.path)
     readonly property var previews: items.map(s => s.preview)
     readonly property var icons: items.map(s => s.icon)
@@ -35,7 +36,7 @@ IslandMode {
 
     // the file transfer portal helper, while dragging out is possible
     Binding {
-        target: Sys
+        target: Sys.Shelf
         property: "fileTransfer"
         value: mode.onScreen && mode.look.dragOut
     }
@@ -64,19 +65,19 @@ IslandMode {
         if (!current)
             return;
         row.press();
-        Sys.openFile(current.path);
+        Sys.Desktop.openFile(current.path);
         finish(byKey, look.openCloses);
     }
     function reveal(byKey) {
         if (!current)
             return;
-        Sys.revealFile(current.path);
+        Sys.Desktop.revealFile(current.path);
         finish(byKey, look.revealCloses);
     }
     function copy() {
         if (!current || current.preview !== current.path)
             return;
-        Sys.copyImage(current.path);
+        Sys.Desktop.copyImage(current.path);
         copied = current.path;
         row.press();
     }
@@ -93,7 +94,7 @@ IslandMode {
         id: removeLater
         interval: Config.carousel.leave.duration
         onTriggered: {
-            Sys.shelfRemove(row.leavingPath);
+            Sys.Shelf.shelfRemove(row.leavingPath);
             row.leavingPath = "";
         }
     }
@@ -102,9 +103,9 @@ IslandMode {
     function when(time) {
         if (!time)
             return "";
-        const day = Sys.formatStamp(time, "yyyy-MM-dd");
-        const dayText = day === Sys.today ? look.name.today : day === Sys.yesterday ? look.name.yesterday : Sys.formatStamp(time, look.name.dateFormat);
-        const timeText = Sys.formatStamp(time, Sys.hour24 ? look.name.timeFormat : look.name.timeFormat12h);
+        const day = Sys.Clock.formatStamp(time, "yyyy-MM-dd");
+        const dayText = day === Sys.Clock.today ? look.name.today : day === Sys.Clock.yesterday ? look.name.yesterday : Sys.Clock.formatStamp(time, look.name.dateFormat);
+        const timeText = Sys.Clock.formatStamp(time, Sys.Clock.hour24 ? look.name.timeFormat : look.name.timeFormat12h);
         return look.name.format.replace("{day}", dayText).replace("{time}", timeText);
     }
 
@@ -129,12 +130,12 @@ IslandMode {
     onActiveChanged: {
         if (active) {
             followNewest = true;
-            items = Qt.binding(() => Sys.shelf);
-            Sys.refreshShelf();
-            const focus = pictures.indexOf(Sys.shelfFocus);
+            items = Qt.binding(() => Sys.Shelf.shelf);
+            Sys.Shelf.refreshShelf();
+            const focus = pictures.indexOf(Sys.Shelf.shelfFocus);
             row.select(focus >= 0 ? focus : 0, false);
             if (focus >= 0) {
-                Sys.shelfFocus = "";
+                Sys.Shelf.shelfFocus = "";
                 followNewest = false;
             }
         } else
@@ -193,11 +194,11 @@ IslandMode {
             onSecondaryActivated: mode.reveal(false)
             onPicked: mode.followNewest = false
             onPicturesChanged: if (mode.active) {
-                // what was just dropped, once it's in the list (Sys.shelfFocus): straight to it
-                const focus = mode.pictures.indexOf(Sys.shelfFocus);
+                // what was just dropped, once it's in the list (Sys.Shelf.shelfFocus): straight to it
+                const focus = mode.pictures.indexOf(Sys.Shelf.shelfFocus);
                 if (focus >= 0) {
                     select(focus, false);
-                    Sys.shelfFocus = "";
+                    Sys.Shelf.shelfFocus = "";
                     mode.followNewest = false;
                 } else if (mode.followNewest)
                     select(0, false);

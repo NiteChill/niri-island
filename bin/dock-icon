@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Harmonizes app icons for the dock (run by services/system/Dock.qml): every icon is redrawn on Apple's
+macOS app icon template, so they all share one shape and one size, like the Dock's.
+
+  dock-icon --size N --style JSON <icon>...
+      <icon> = an icon name of the desktop's icon theme (a desktop file's Icon=) or a file's path.
+      Prints one line per icon: "<icon>\\t<png>", the harmonized picture (N x N pixels, cached in
+      ~/.cache/quickshell/dock-icons), or "<icon>\\t" when it can't be found or drawn.
+
+The template (Apple's macOS icon grid, a 1024 square): the body is an 824 square in its middle (100 all
+round is left for the shadow), with continuous corners of 185.4 (`corner`, `smoothing`: Figma-style corner
+smoothing, like the shell's own shapes), a soft drop shadow under it (`shadowOpacity`, `shadowY`,
+`shadowBlur`) and a light rim (`rimTop` / `rimBottom` at the top and bottom edges, `rimWidth`). All in
+template units.
+Two kinds of icons:
+  - already a full square or rounded square (its opaque part about as wide as tall, `square`, and filling
+    its box, `fill`: Zen, Zed, most Flatpaks): cropped to that part, scaled to cover the body, and cut to
+    Apple's corners (whatever corners it had);
+  - any other shape (a file cabinet, a calculator, a circle): put on a plate, like macOS does with icons
+    that don't follow its shape: the body filled with a gradient (`plateTop` to `plateBottom`), the icon
+    in its middle at `plateFill` of the body.
+SVGs are drawn by librsvg, through GdkPixbuf (python3-gobject); the template is itself an SVG drawn the
+same way, so nothing else is needed.
+"""
+import base64
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import math
+import os
+import sys
+
+import gi
+
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import GdkPixbuf  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE = os.path.expanduser("~/.cache/quickshell/dock-icons")
+ANALYSIS = 256
+VERSION = "1"
+
+
+def load_icon_module():
+    loader = importlib.machinery.SourceFileLoader("shell_icon", os.path.join(HERE, "icon"))
+    spec = importlib.util.spec_from_loader("shell_icon", loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+# ---- the continuous corner: the same maths as services/Config.qml (cornerParams, roundedRectPath) ----
+def corner_params(r, s, budget):
+    r = max(0.0, min(r, budget))
+    p = (1 + s) * r
+    if p > budget:
+        s = max(0.0, budget / r - 1) if r > 0 else 0
+        p = budget
+    rad = math.pi / 180
+    arc_measure = 90 * (1 - s)
+    arc = math.sin(arc_measure / 2 * rad) * r * math.sqrt(2)
+    alpha = (90 - arc_measure) / 2
+    p34 = r * math.tan(alpha / 2 * rad)
+    beta = 45 * s
+    c = p34 * math.cos(beta * rad)
+    d = c * math.tan(beta * rad)
+    b = (p - arc - c - d) / 3
+    return {"r": r, "p": p, "a": 2 * b, "b": b, "c": c, "d": d, "arc": arc}
+
+
+def corner_svg(q, k):
+    if q["r"] <= 0:
+        return ""
+
+    def pt(x, y):
+        for _ in range(k):
+            x, y = -y, x
+        return f"{x:.3f} {y:.3f}"
+    a, b, c, d, arc, r = q["a"], q["b"], q["c"], q["d"], q["arc"], q["r"]
+    return (f" c {pt(a, 0)} {pt(a + b, 0)} {pt(a + b + c, d)}"
+            f" a {r:.3f} {r:.3f} 0 0 1 {pt(arc, arc)}"
+            f" c {pt(d, c)} {pt(d, b + c)} {pt(d, a + b + c)}")
+
+
+def rounded_rect(x0, y0, w, h, r, s):
+    q = corner_params(r, s, min(w, h) / 2)
+    p = q["p"]
+    return (f"M {x0 + p:.3f} {y0:.3f} H {x0 + w - p:.3f}{corner_svg(q, 0)} V {y0 + h - p:.3f}{corner_svg(q, 1)}"
+            f" H {x0 + p:.3f}{corner_svg(q, 2)} V {y0 + p:.3f}{corner_svg(q, 3)} Z")
+
+
+# ---- what the icon is ----
+def analyse(path):
+    """(pixbuf width / D, height / D, opaque box (x0, y0, x1, y1) in units of D, square?) with D the
+    larger side of the icon drawn ANALYSIS pixels big."""
+    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, ANALYSIS, ANALYSIS, True)
+    if not pb.get_has_alpha():
+        pb = pb.add_alpha(False, 0, 0, 0)
+    w, h, stride = pb.get_width(), pb.get_height(), pb.get_rowstride()
+    px = pb.get_pixels()
+    x0, y0, x1, y1, count = w, h, -1, -1, 0
+    for y in range(h):
+        row = y * stride
+        for x in range(w):
+            if px[row + x * 4 + 3] >= 128:
+                count += 1
+                if x < x0:
+                    x0 = x
+                if x > x1:
+                    x1 = x
+                if y < y0:
+                    y0 = y
+                if y > y1:
+                    y1 = y
+    D = float(max(w, h))
+    if x1 < 0:
+        return w / D, h / D, (0, 0, w / D, h / D), 0.0, 0.0
+    bw, bh = x1 - x0 + 1, y1 - y0 + 1
+    squareness = min(bw, bh) / max(bw, bh)
+    fill = count / float(bw * bh)
+    return w / D, h / D, (x0 / D, y0 / D, (x1 + 1) / D, (y1 + 1) / D), squareness, fill
+
+
+def data_uri(path):
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".svg":
+        mime = "image/svg+xml"
+        raw = open(path, "rb").read()
+    elif ext == ".png":
+        mime = "image/png"
+        raw = open(path, "rb").read()
+    else:  # xpm and friends: through GdkPixbuf as PNG
+        mime = "image/png"
+        ok, raw = GdkPixbuf.Pixbuf.new_from_file(path).save_to_bufferv("png", [], [])
+    return f"data:{mime};base64," + base64.b64encode(raw).decode()
+
+
+def template_svg(path, st):
+    W, H, box, squareness, fill = analyse(path)
+    body, corner, sm = 824.0, st["corner"], st["smoothing"]
+    off = (1024 - body) / 2
+    shape = rounded_rect(off, off, body, body, corner, sm)
+    bx0, by0, bx1, by1 = box
+    bw, bh = bx1 - bx0, by1 - by0
+    fits = squareness >= st["square"] and fill >= st["fill"]
+    if fits:
+        k = body / min(bw, bh)            # cover the body with its opaque part
+        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+    else:
+        k = body * st["plateFill"] / max(bw, bh)
+        cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+    iw, ih = W * k, H * k
+    ix, iy = 512 - cx * k, 512 - cy * k
+    image = (f'<image x="{ix:.3f}" y="{iy:.3f}" width="{iw:.3f}" height="{ih:.3f}" preserveAspectRatio="none" '
+             f'href="{data_uri(path)}" xlink:href="{data_uri(path)}"/>')
+    plate = "" if fits else f'<path d="{shape}" fill="url(#plate)"/>'
+    rw = st["rimWidth"]
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+<clipPath id="body"><path d="{shape}"/></clipPath>
+<filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="{st["shadowBlur"] / 2:.3f}"/></filter>
+<linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{st["plateTop"]}"/><stop offset="1" stop-color="{st["plateBottom"]}"/></linearGradient>
+<linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="{st["rimTop"]}"/><stop offset="0.3" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.7" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#ffffff" stop-opacity="{st["rimBottom"]}"/></linearGradient>
+</defs>
+<path d="{shape}" fill="#000000" fill-opacity="{st["shadowOpacity"]}" transform="translate(0 {st["shadowY"]})" filter="url(#soft)"/>
+<g clip-path="url(#body)">{plate}{image}<path d="{shape}" fill="none" stroke="url(#rim)" stroke-width="{2 * rw:.3f}"/></g>
+</svg>'''
+
+
+def harmonize(name, path, size, st, style_key):
+    stamp = f"{VERSION}|{path}|{os.path.getmtime(path)}|{size}|{style_key}"
+    out = os.path.join(CACHE, hashlib.sha1(stamp.encode()).hexdigest()[:16] + ".png")
+    if os.path.isfile(out):
+        return out
+    os.makedirs(CACHE, exist_ok=True)
+    svg = out[:-4] + ".svg"
+    with open(svg, "w") as f:
+        f.write(template_svg(path, st))
+    try:
+        GdkPixbuf.Pixbuf.new_from_file_at_size(svg, size, size).savev(out, "png", [], [])
+    finally:
+        os.remove(svg)
+    return out
+
+
+def main():
+    args = sys.argv[1:]
+    size, style = 128, {}
+    while args and args[0].startswith("--"):
+        if args[0] == "--size":
+            size = int(args[1])
+        elif args[0] == "--style":
+            style = json.loads(args[1])
+        args = args[2:]
+    if not args:
+        sys.exit(__doc__)
+    st = {"corner": 185.4, "smoothing": 0.6, "square": 0.9, "fill": 0.86, "plateFill": 0.72,
+          "plateTop": "#fafafa", "plateBottom": "#e4e4e7", "shadowOpacity": 0.3, "shadowY": 10,
+          "shadowBlur": 20, "rimTop": 0.35, "rimBottom": 0.15, "rimWidth": 4}
+    st.update(style)
+    style_key = json.dumps(st, sort_keys=True)
+    icons = load_icon_module()
+    themes = icons.themes()
+    for name in args:
+        path = icons.find(name, themes)
+        result = ""
+        if path:
+            try:
+                result = harmonize(name, path, size, st, style_key)
+            except Exception as e:  # a broken file: no picture, the dock falls back to the raw icon
+                print(f"dock-icon: {name}: {e}", file=sys.stderr)
+        print(f"{name}\t{result}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

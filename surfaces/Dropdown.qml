@@ -92,10 +92,11 @@ Item {
         width: surface.width
         height: surface.height
         radius: Config.corner("dropdown", surface.height)
-        // (read by Frost: the blur goes once the card is mostly faded, panel.blur.showAbove); only while it's
-        // fully there: popping or retracting, the card is scaled and the blurred box isn't
+        // (read by Frost: the blur goes once the card is mostly faded, panel.blur.showAbove); scaled like the
+        // card as it pops out of its icon and back in
         opacity: drop.presence
-        active: drop.presence >= Config.panel.appear.blurAbove
+        scaleBy: Config.panel.appear.popFrom + (1 - Config.panel.appear.popFrom) * drop.presence
+        scaleOrigin: Qt.point(drop.anchorX - surface.x, Config.bar.height / 2 - drop.y - surface.y)
     }
 
     Island {

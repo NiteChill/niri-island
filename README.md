@@ -20,8 +20,8 @@ It is a community project, not part of niri.
 - At the right, the apps' tray icons, then Wi-Fi, battery, quick settings and the clock.
   Each opens its **dropdown** right under it, in frosted glass (niri's blur):
   - **Wi-Fi** and **Bluetooth** (from quick settings): a switch and the networks / devices nearby; connect, pair.
-  - **Battery**: the level, the time left, and the power mode.
-  - **Quick settings**: Wi-Fi, Bluetooth, Focus (do not disturb), microphone, power mode, brightness,
+  - **Battery**: the level, the time left, and battery saver (performance turns on by itself on the charger).
+  - **Quick settings**: Wi-Fi, Bluetooth, Focus (do not disturb), microphone, battery saver, brightness,
     volume and where the sound goes.
   - **Calendar**: the month, today circled, and your notifications under it.
 
@@ -47,6 +47,17 @@ files back out into any app. Files that aren't pictures show their preview (PDFs
 their type's icon.
 
 ![The shelf open in the notch, with the tabs under it](docs/shelf.png)
+
+**The dock**, like macOS's, along the bottom: the apps you keep, then the ones running (a dot under
+each), on clear glass with a light edge (measured on macOS 27), and optionally the Trash
+(`dock.trash.show`). Every app's icon (in the dock and in the search) is redrawn on Apple's icon template, so they share one
+shape and size: square icons get its rounded corners, other shapes sit on a light plate. The icons near the
+pointer grow as it moves along (magnification), and an app's name shows above its icon. Click to bring an
+app's window forward, or launch it (it bounces until its window shows); it hops when it asks for your
+attention. Right click or hold for its windows, Keep in Dock / Remove from Dock, New Window and Quit. Drag
+icons to reorder them, drag one up out of the dock to remove it, drop files on the Trash to throw them
+away. Windows stop above it; it slides away over fullscreen windows (or always, with `dock.autohide`)
+and comes back when you rest the pointer on the screen's bottom edge.
 
 **Notifications**: the shell is your notification server (it replaces mako, dunst or swaync). They
 slide in at the top right, like macOS, several at once, and wait while your pointer is on them. Swipe
@@ -85,7 +96,7 @@ Required:
 | niri (tested with 26.04) | `niri` | `niri` |
 | Quickshell 0.3 or newer, built with Qt 6.9 or newer | [COPR `errornointernet/quickshell`](https://copr.fedorainfracloud.org/coprs/errornointernet/quickshell/) | `quickshell` (AUR) |
 | PipeWire with its PulseAudio server (`pactl`, `pw-play`) | `pipewire-utils`, `pipewire-pulseaudio`, `pulseaudio-utils` | `pipewire`, `pipewire-pulse`, `libpulse` |
-| GLib tools (`gsettings`, `gdbus`) and the desktop's setting schemas | `glib2`, `gsettings-desktop-schemas` | `glib2`, `gsettings-desktop-schemas` |
+| GLib tools (`gsettings`, `gdbus`, `gio`: the dock's Trash) and the desktop's setting schemas | `glib2`, `gsettings-desktop-schemas` | `glib2`, `gsettings-desktop-schemas` |
 | UPower, NetworkManager, BlueZ (battery, Wi-Fi, Bluetooth) | `upower`, `NetworkManager`, `bluez` | `upower`, `networkmanager`, `bluez` |
 | Python 3 | `python3` | `python` |
 | `wl-copy`, `file`, `find` | `wl-clipboard`, `file`, `findutils` | `wl-clipboard`, `file`, `findutils` |
@@ -94,7 +105,7 @@ Optional:
 
 - `brightnessctl`: brightness keys and the brightness slider (laptops).
 - `cava`: the music bars follow the real sound (otherwise they dance on their own).
-- `python3-gobject` (Fedora) / `python-gobject` (Arch): drag files from the shelf into sandboxed apps (Flatpaks).
+- `python3-gobject` (Fedora) / `python-gobject` (Arch): drag files from the shelf into sandboxed apps (Flatpaks); the dock's icons redrawn on Apple's template (without it, each app's own icon).
 - Thumbnailers for the shelf's previews (on GNOME-based systems they come with Files, Papers, the GStreamer plugins...).
 - A file manager that supports "show in folder" (Files, Dolphin...), and `xdg-utils`.
 - [niri-settings](https://github.com/NiteChill/niri-settings).

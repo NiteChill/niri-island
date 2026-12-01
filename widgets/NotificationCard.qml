@@ -5,6 +5,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 
 import "../services"
+import "../services/system" as Sys
 
 // One notification as a card, laid out like macOS's (the banners at the top right and the notification
 // center under the clock): the theme's card color with a hairline edge (notifications.edge*) and a soft
@@ -50,14 +51,14 @@ Item {
     readonly property string age: {
         if (!row)
             return "";
-        const minutes = Math.floor((Sys.time.getTime() - row.time) / 60000);
+        const minutes = Math.floor((Sys.Clock.time.getTime() - row.time) / 60000);
         if (minutes < 1)
             return layout.age.nowText;
         if (minutes < 60)
             return layout.age.minutesText.arg(minutes);
         if (minutes < 24 * 60)
             return layout.age.hoursText.arg(Math.floor(minutes / 60));
-        return Sys.formatStamp(row.time, layout.age.dateFormat);
+        return Sys.Clock.formatStamp(row.time, layout.age.dateFormat);
     }
     readonly property bool hasPicture: !!row && !shot && row.image !== ""
     readonly property bool hasIcon: !!row && !shot && row.icon !== ""

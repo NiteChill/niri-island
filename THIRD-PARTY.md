@@ -8,7 +8,7 @@ niri-island is licensed under the GNU General Public License v3.0 or later (see 
 weight 400, optical size 20, all from the same source so their strokes match; a few derived:
 `battery.svg` is battery_android_full (its viewBox cropped to it), `battery-body.svg` the same without
 its nub, `battery-bolt.svg` / `battery-plus.svg` the bolt and the plus taken out of battery_android_bolt /
-battery_android_plus; `gauge-balanced.svg` and `skip-triangle.svg` derived; `control-center.svg` is
+battery_android_plus; `skip-triangle.svg` derived; `control-center.svg` is
 page_info, `previous.svg` / `next.svg` fast_rewind / fast_forward.
 Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
 Source: https://github.com/google/material-design-icons

@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 
 // A menu's last row, like macOS's "Wi-Fi Settings…": the text, lit under the pointer, a click runs
 // `command` (the Settings app on the right page) and closes the menu.
@@ -36,7 +37,7 @@ Item {
     TapHandler {
         onTapped: {
             if (row.command.length > 0)
-                Sys.run(row.command);
+                Sys.Desktop.run(row.command);
             Activity.closeAll();
         }
     }

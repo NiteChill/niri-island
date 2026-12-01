@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
@@ -62,6 +63,6 @@ IslandMode {
         count: mode.layout.count
         barHeight: mode.layout.barHeight
         // moving once on screen, and still while it animates out (stopping then read as a jolt)
-        running: (mode.active ? mode.hasAppeared : mode.onScreen) && Sys.media.playing
+        running: (mode.active ? mode.hasAppeared : mode.onScreen) && Sys.Media.media.playing
     }
 }

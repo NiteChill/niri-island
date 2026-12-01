@@ -3,8 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
+import "quicksettings"
 
 // Quick settings dropdown (the bar's Control Center icon, Mod+S = `qs ipc call island toggle quickSettings`,
 // or the launcher), laid out like macOS Tahoe's Control Center (measured on Apple's support screenshot,
@@ -13,13 +15,14 @@ import "../widgets"
 // quickSettings.cc.cell with cc.gap between:
 //   Wi-Fi      (2 wide)  | Now Playing (2 x 2: the cover, the title, previous / play / next)
 //   Bluetooth  (2 wide)  |
-//   Focus      (2 wide)  | microphone (round) | energy mode (round)
+//   Focus      (2 wide)  | microphone (round) | battery saver (round)
 //   Display    (4 wide slider, only with a backlight)
 //   Sound      (4 wide slider; the button at its right end unfolds the outputs under it)
 // A wide tile: a circle with the glyph (white with the glyph in the accent when on, glass when off: a
 // click on it toggles), the name in bold over its state in grey (a click there opens the Wi-Fi / Bluetooth
-// menu; Focus toggles). The microphone button is white while live; the energy mode button shows the mode
-// in use and opens the battery menu (its Energy Mode list).
+// menu; Focus toggles). The microphone button is white while live; the battery saver button (a leaf,
+// battery.saver.icon) is white while on, a click toggles it (2026-12-01: the energy modes went, performance
+// is automatic on the charger).
 // Keyboard: one spot lit at a time (a light wash on its piece): arrows / Tab move through the pieces in
 // reading order (Left / Right change the level on a slider), Space toggles (on Sound: mute), Enter opens
 // what a click on the text opens. Keys go through handleKey(event) (a test drives it with plain
@@ -62,11 +65,11 @@ IslandMode {
     function span(n) {
         return n * unit + (n - 1) * gap;
     }
-    readonly property bool hasDisplay: Sys.brightness.ready
+    readonly property bool hasDisplay: Sys.Brightness.brightness.ready
     readonly property int sliderRows: hasDisplay ? 2 : 1
     // the sound outputs, unfolded under the Sound slider
     property bool outputsOpen: false
-    readonly property var outputs: Sys.audioOutputs
+    readonly property var outputs: Sys.Audio.audioOutputs
     readonly property real outputsHeight: outputsOpen && outputs.length > 0 ? gap + 2 * cc.outputsPadding + outputs.length * layout.outputs.rowHeight : 0
     readonly property real gridHeight: rowY(3 + sliderRows) - gap
 
@@ -79,25 +82,25 @@ IslandMode {
     property bool keyShown: false
     readonly property string spot: keyShown ? spots[Math.min(keySpot, spots.length - 1)] : ""
     function nudge(kind, dir) {
-        const moved = kind === "volume" ? Sys.changeVolume(dir) : Sys.changeBrightness(dir);
+        const moved = kind === "volume" ? Sys.Audio.changeVolume(dir) : Sys.Brightness.changeBrightness(dir);
         if (!moved)
             Activity.bumped(kind, dir);
     }
     function toggle(name) {
         if (name === "wifi")
-            Sys.setWifiEnabled(!Sys.wifi.enabled);
-        else if (name === "bluetooth" && Sys.bluetooth.available)
-            Sys.setBluetoothEnabled(!Sys.bluetooth.enabled);
+            Sys.Wifi.setWifiEnabled(!Sys.Wifi.wifi.enabled);
+        else if (name === "bluetooth" && Sys.Bluetooth.bluetooth.available)
+            Sys.Bluetooth.setBluetoothEnabled(!Sys.Bluetooth.bluetooth.enabled);
         else if (name === "focus")
             Activity.setDoNotDisturb(!Activity.doNotDisturb);
-        else if (name === "mic" && Sys.audio.micReady)
-            Sys.toggleMicMute();
+        else if (name === "mic" && Sys.Audio.audio.micReady)
+            Sys.Audio.toggleMicMute();
         else if (name === "media")
-            Sys.mediaPlayPause();
+            Sys.Media.mediaPlayPause();
         else if (name === "volume")
-            Sys.toggleMute();
+            Sys.Audio.toggleMute();
         else if (name === "power")
-            openMenu("battery");
+            Sys.Power.setPowerSaver(!Sys.Power.battery.saver);
     }
     function openMenu(name) {
         mode.holdKeyboard();
@@ -136,169 +139,6 @@ IslandMode {
         event.accepted = true;
     }
 
-    // ---- a wide tile: the circle (toggles), the name over its state (opens / toggles) ----
-    component Tile: CcModule {
-        id: tile
-        property string icon
-        property string title
-        property string state
-        property bool on: false
-        property bool available: true
-        property color glyphOn: Config.colors.accent
-        signal circleClicked
-        signal textClicked
-        Rectangle {
-            id: circle
-            x: (tile.height - width) / 2
-            anchors.verticalCenter: parent.verticalCenter
-            width: tile.look.circle
-            height: width
-            radius: width / 2
-            color: tile.on ? Config.colors.text : Qt.alpha(Config.colors.text, tile.look.circleOffOpacity)
-            opacity: tile.available ? 1 : Config.panel.menu.disabledOpacity
-            Behavior on color {
-                ColorAnimation {
-                    duration: Config.motion.colorFade
-                }
-            }
-            Icon {
-                anchors.centerIn: parent
-                width: tile.look.glyph
-                height: width
-                name: tile.icon
-                color: tile.on ? tile.glyphOn : Config.colors.text
-            }
-            HoverHandler {
-                cursorShape: tile.available ? Qt.PointingHandCursor : Qt.ArrowCursor
-            }
-            TapHandler {
-                enabled: tile.available
-                onTapped: tile.circleClicked()
-            }
-        }
-        Item {
-            anchors.left: circle.right
-            anchors.leftMargin: tile.look.textGap
-            anchors.right: parent.right
-            anchors.rightMargin: tile.look.textEnd
-            height: parent.height
-            StyledText {
-                id: tileTitle
-                width: parent.width
-                y: (parent.height - implicitHeight - tileState.implicitHeight) / 2
-                // a long name takes two lines, like Apple's "Do Not / Disturb"
-                wrapMode: Text.WordWrap
-                maximumLineCount: tile.look.titleLines
-                lineHeight: tile.look.titleLineHeight
-                elide: Text.ElideRight
-                font.pixelSize: tile.look.titleSize
-                font.weight: tile.look.titleWeight
-                text: tile.title
-            }
-            StyledText {
-                id: tileState
-                anchors.top: tileTitle.bottom
-                width: parent.width
-                elide: Text.ElideRight
-                font.pixelSize: tile.look.stateSize
-                color: palette.placeholderText
-                text: tile.state
-            }
-            HoverHandler {
-                cursorShape: Qt.PointingHandCursor
-            }
-            TapHandler {
-                onTapped: tile.textClicked()
-            }
-        }
-    }
-
-    // ---- a round button ----
-    component Round: CcModule {
-        id: round
-        property string icon
-        property bool on: false
-        property bool available: true
-        signal clicked
-        solid: on
-        Icon {
-            anchors.centerIn: parent
-            width: round.look.glyph
-            height: width
-            name: round.icon
-            color: round.on ? Config.colors.accent : Config.colors.text
-            opacity: round.available ? 1 : Config.panel.menu.disabledOpacity
-        }
-        HoverHandler {
-            cursorShape: round.available ? Qt.PointingHandCursor : Qt.ArrowCursor
-        }
-        TapHandler {
-            enabled: round.available
-            onTapped: round.clicked()
-        }
-    }
-
-    // ---- a level: the name over a slider, a glyph at each end ----
-    component Level: CcModule {
-        id: level
-        property string kind: "volume"
-        property string title
-        property string lowIcon
-        property string highIcon
-        // room at the right end (the outputs button)
-        property real endRoom: 0
-        readonly property bool isVolume: kind === "volume"
-        StyledText {
-            x: level.look.sliderPadding
-            y: level.look.sliderTitleTop
-            font.pixelSize: level.look.titleSize
-            font.weight: level.look.titleWeight
-            text: level.title
-        }
-        Item {
-            x: level.look.sliderPadding
-            width: level.width - 2 * level.look.sliderPadding - level.endRoom
-            y: level.look.sliderRowTop
-            height: level.look.glyphSmall
-            Icon {
-                id: low
-                anchors.verticalCenter: parent.verticalCenter
-                width: level.look.glyphSmall
-                height: width
-                name: level.lowIcon
-                color: Config.colors.text
-            }
-            LevelSlider {
-                anchors.left: low.right
-                anchors.leftMargin: level.look.sliderGlyphGap
-                anchors.right: high.left
-                anchors.rightMargin: level.look.sliderGlyphGap
-                anchors.verticalCenter: parent.verticalCenter
-                height: level.look.sliderHeight
-                value: level.isVolume ? Sys.audio.volume : Sys.brightness.level
-                maximum: level.isVolume ? Config.volume.max : 1
-                step: level.isVolume ? Config.volume.step : Config.brightness.step
-                dimmed: level.isVolume && Sys.audio.muted
-                onMoved: v => {
-                    if (level.isVolume)
-                        Sys.setVolume(v);
-                    else
-                        Sys.setBrightness(v);
-                    Activity.feedback(level.kind);
-                }
-            }
-            Icon {
-                id: high
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: level.look.glyphSmall
-                height: width
-                name: level.highIcon
-                color: Config.colors.text
-            }
-        }
-    }
-
     // ---- the pieces ----
     Tile {
         shown: mode.active
@@ -310,8 +150,8 @@ IslandMode {
         lit: mode.spot === "wifi"
         icon: mode.layout.wifi.icon
         title: mode.cc.wifiTitle
-        state: !Sys.wifi.enabled ? mode.layout.offText : Sys.wifi.connected ? Sys.wifi.ssid : mode.layout.onText
-        on: Sys.wifi.enabled
+        state: !Sys.Wifi.wifi.enabled ? mode.layout.offText : Sys.Wifi.wifi.connected ? Sys.Wifi.wifi.ssid : mode.layout.onText
+        on: Sys.Wifi.wifi.enabled
         onCircleClicked: mode.toggle("wifi")
         onTextClicked: mode.requestState("wifi")
     }
@@ -325,9 +165,9 @@ IslandMode {
         lit: mode.spot === "bluetooth"
         icon: mode.layout.bluetooth.icon
         title: mode.cc.bluetoothTitle
-        state: !Sys.bluetooth.available ? mode.layout.missingText : !Sys.bluetooth.enabled ? mode.layout.offText : Sys.bluetooth.connected ? Sys.bluetooth.name : mode.layout.onText
-        available: Sys.bluetooth.available
-        on: Sys.bluetooth.enabled
+        state: !Sys.Bluetooth.bluetooth.available ? mode.layout.missingText : !Sys.Bluetooth.bluetooth.enabled ? mode.layout.offText : Sys.Bluetooth.bluetooth.connected ? Sys.Bluetooth.bluetooth.name : mode.layout.onText
+        available: Sys.Bluetooth.bluetooth.available
+        on: Sys.Bluetooth.bluetooth.enabled
         onCircleClicked: mode.toggle("bluetooth")
         onTextClicked: mode.requestState("bluetooth")
     }
@@ -362,7 +202,7 @@ IslandMode {
             elide: Text.ElideRight
             font.pixelSize: mode.cc.titleSize
             font.weight: mode.cc.titleWeight
-            text: Sys.media.active && Sys.media.title !== "" ? Sys.media.title : mode.cc.nowPlaying.nothingText
+            text: Sys.Media.media.active && Sys.Media.media.title !== "" ? Sys.Media.media.title : mode.cc.nowPlaying.nothingText
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -370,9 +210,9 @@ IslandMode {
             spacing: mode.cc.nowPlaying.controlsGap
             Repeater {
                 model: [
-                    { "icon": mode.cc.nowPlaying.previousIcon, "flip": false, "act": "previous", "able": Sys.media.canPrevious },
-                    { "icon": Sys.media.playing ? Config.media.icons.pause : Config.media.icons.play, "flip": false, "act": "play", "able": Sys.media.canPlayPause },
-                    { "icon": mode.cc.nowPlaying.nextIcon, "flip": false, "act": "next", "able": Sys.media.canNext }
+                    { "icon": mode.cc.nowPlaying.previousIcon, "flip": false, "act": "previous", "able": Sys.Media.media.canPrevious },
+                    { "icon": Sys.Media.media.playing ? Config.media.icons.pause : Config.media.icons.play, "flip": false, "act": "play", "able": Sys.Media.media.canPlayPause },
+                    { "icon": mode.cc.nowPlaying.nextIcon, "flip": false, "act": "next", "able": Sys.Media.media.canNext }
                 ]
                 delegate: Item {
                     id: control
@@ -395,7 +235,7 @@ IslandMode {
                     }
                     TapHandler {
                         enabled: control.modelData.able
-                        onTapped: control.modelData.act === "previous" ? Sys.mediaPrevious() : control.modelData.act === "next" ? Sys.mediaNext() : Sys.mediaPlayPause()
+                        onTapped: control.modelData.act === "previous" ? Sys.Media.mediaPrevious() : control.modelData.act === "next" ? Sys.Media.mediaNext() : Sys.Media.mediaPlayPause()
                     }
                 }
             }
@@ -426,12 +266,12 @@ IslandMode {
         width: mode.unit
         height: mode.unit
         lit: mode.spot === "mic"
-        icon: Sys.audio.micMuted ? Config.microphone.mutedIcon : Config.microphone.icon
-        on: Sys.audio.micReady && !Sys.audio.micMuted
-        available: Sys.audio.micReady
+        icon: Sys.Audio.audio.micMuted ? Config.microphone.mutedIcon : Config.microphone.icon
+        on: Sys.Audio.audio.micReady && !Sys.Audio.audio.micMuted
+        available: Sys.Audio.audio.micReady
         onClicked: mode.toggle("mic")
     }
-    // the energy mode in use; opens the battery menu (its Energy Mode list)
+    // battery saver: white while on, a click toggles it
     Round {
         shown: mode.active
         origin: mode.iconOrigin
@@ -440,9 +280,9 @@ IslandMode {
         width: mode.unit
         height: mode.unit
         lit: mode.spot === "power"
-        icon: Sys.battery.profile === "powerSaver" ? mode.layout.power.saverIcon : Sys.battery.profile === "performance" ? mode.layout.power.performanceIcon : mode.layout.power.balancedIcon
-        on: Sys.battery.profile !== "balanced"
-        onClicked: mode.openMenu("battery")
+        icon: Config.battery.saver.icon
+        on: Sys.Power.battery.saver
+        onClicked: mode.toggle("power")
     }
     Level {
         shown: mode.active
@@ -543,7 +383,7 @@ IslandMode {
                     cursorShape: Qt.PointingHandCursor
                 }
                 TapHandler {
-                    onTapped: Sys.setAudioOutput(output.modelData.name)
+                    onTapped: Sys.Audio.setAudioOutput(output.modelData.name)
                 }
             }
         }

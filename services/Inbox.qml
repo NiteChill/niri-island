@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import "system" as Sys
 
 // The notifications: every one that arrives is kept in a history (the notification center, under the
 // notch), and drops in as a card under the notch for a while (a banner). Several cards can be on screen
@@ -15,8 +16,8 @@ import Quickshell.Services.Notifications
 //  - niri's "Screenshot captured" (screenshot.summaries) becomes a screenshot card: the picture itself.
 //    A new screenshot joins the latest screenshot card still in the history (its pile grows, the card
 //    comes back on top), so several screenshots read as one stack; clicking it opens the shelf in the
-//    notch (where every screenshot also goes, Sys.shelfKeep). The file is the notification's, else the
-//    newest in screenshot.folder (Sys.findScreenshot).
+//    notch (where every screenshot also goes, Sys.Shelf.shelfKeep). The file is the notification's, else the
+//    newest in screenshot.folder (Sys.Shelf.findScreenshot).
 //  - An app taking its notification back (closing it) removes it; one updating it updates its card.
 //  - NEW / OLD in the center: new = arrived since the center was last closed (`lastSeen`); the bar's
 //    clock shows a dot while there are some (bar.clock.unseenDot).
@@ -77,7 +78,7 @@ Singleton {
 
     // ---- arrivals ----
     Connections {
-        target: Sys
+        target: Sys.Notifications
         function onNotified(n) {
             root._arrive(n, false);
         }
@@ -87,7 +88,7 @@ Singleton {
         if (!Config.notifications.enabled)
             return;
         if (!plain && Config.screenshot.enabled && Config.screenshot.summaries.indexOf(n.summary) >= 0) {
-            Sys.findScreenshot(n, (path, w, h) => {
+            Sys.Shelf.findScreenshot(n, (path, w, h) => {
                 if (path === "")
                     root._arrive(n, true);
                 else
@@ -95,7 +96,7 @@ Singleton {
             });
             return;
         }
-        const info = Sys.notificationInfo(n);
+        const info = Sys.Notifications.notificationInfo(n);
         const uid = _newUid();
         const row = {
             "uid": uid,
@@ -143,7 +144,7 @@ Singleton {
         const i = _index(uid);
         if (i < 0)
             return;
-        const info = Sys.notificationInfo(n);
+        const info = Sys.Notifications.notificationInfo(n);
         model.set(i, {
             "summary": info.summary || "",
             "body": info.body || "",
@@ -156,9 +157,9 @@ Singleton {
     // a screenshot: onto the latest screenshot card's pile (it comes back on top), else a new card. niri's
     // notification is closed: the card holds the file itself.
     function _screenshot(n, path, w, h) {
-        Sys.dismissNotification(n);
+        Sys.Notifications.dismissNotification(n);
         // the island holds it too (shelf.keepScreenshots)
-        Sys.shelfKeep(path);
+        Sys.Shelf.shelfKeep(path);
         let i = -1;
         for (let j = 0; j < model.count; j++)
             if (model.get(j).kind === "screenshot") {
@@ -233,7 +234,7 @@ Singleton {
         Activity.closeAll();
         const n = _live[uid];
         // gone (after a restart, or expired by the app): bring up the app that sent it
-        Sys.openNotification(n || {
+        Sys.Notifications.openNotification(n || {
             "id": -1,
             "actions": [],
             "desktopEntry": row.entry,
@@ -248,22 +249,18 @@ Singleton {
     // one of the notification's own buttons (closes what's open, like a click on the card)
     function action(uid, id) {
         Activity.closeAll();
-        Sys.notificationAction(_live[uid], id);
+        Sys.Notifications.notificationAction(_live[uid], id);
         dismiss(uid);
     }
     function actions(uid) {
         const n = _live[uid];
-        return n ? Sys.notificationInfo(n).actions.slice(0, Config.notifications.maxActions) : [];
+        return n ? Sys.Notifications.notificationInfo(n).actions.slice(0, Config.notifications.maxActions) : [];
     }
     // gone for good (the ×, swiping it right in the center, clicking it); the card's exit has played already
     function dismiss(uid) {
         _hideBanner(uid, true);
         _forget(uid);
         _remove(uid);
-    }
-    // the card leaves the screen (its exit has played: a swipe); the notification stays in the center
-    function hide(uid) {
-        _hideBanner(uid, true);
     }
     function clearAll() {
         while (banners.count > 0)
@@ -277,7 +274,7 @@ Singleton {
     function _forget(uid) {
         const n = _live[uid];
         delete _live[uid];
-        Sys.dismissNotification(n);
+        Sys.Notifications.dismissNotification(n);
     }
     function _remove(uid) {
         _hideBanner(uid, true);

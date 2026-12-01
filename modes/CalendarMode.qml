@@ -3,13 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
 // Calendar dropdown (under the bar's clock): the month on top with ‹ › to move between months (a click on
 // the month's name comes back to this one), the weekdays' letters, then the days, today in a filled
 // circle (time.accent); days of the months around in grey; optionally the week numbers at the left
-// (time.showWeekNumber). Left / Right or the wheel change the month. Data: Sys.calendarMonth (it only
+// (time.showWeekNumber). Left / Right or the wheel change the month. Data: Sys.Clock.calendarMonth (it only
 // changes with the date).
 IslandMode {
     id: mode
@@ -26,10 +27,10 @@ IslandMode {
         }
     }
     readonly property var month: {
-        Sys.today;
-        return Sys.calendarMonth(offset);
+        Sys.Clock.today;
+        return Sys.Clock.calendarMonth(offset);
     }
-    readonly property var weekdays: Sys.weekdayNames(layout.weekLetterFormat).map(s => s.slice(0, layout.weekLetters))
+    readonly property var weekdays: Sys.Clock.weekdayNames(layout.weekLetterFormat).map(s => s.slice(0, layout.weekLetters))
 
     keyTarget: mode
     Keys.onLeftPressed: offset--

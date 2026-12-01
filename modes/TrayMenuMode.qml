@@ -4,11 +4,12 @@ import QtQuick
 import Quickshell
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
 // A tray icon's menu (the "tray" dropdown, under the icon of Activity.trayId's app), drawn by the shell in
-// the menus' look (panel.menu.*): the app's name, then its menu's rows (Sys.trayMenu: the app's own
+// the menus' look (panel.menu.*): the app's name, then its menu's rows (Sys.Tray.trayMenu: the app's own
 // DBus menu, read with QsMenuOpener): a name and its icon, groups split by a thin line, a check on the
 // ticked ones, a › on those that open a submenu (a click goes into it, "‹ Back" comes out), dimmed ones
 // do nothing. A click runs the row in the app and closes the menu. Keyboard: Up / Down, Enter / Space,
@@ -19,7 +20,7 @@ IslandMode {
 
     readonly property var look: Config.panel.menu
     readonly property string trayId: Activity.trayId
-    readonly property string title: Sys.trayTitle(trayId)
+    readonly property string title: Sys.Tray.trayTitle(trayId)
 
     // the submenus opened, deepest last (a new app's menu starts at the top)
     property var stack: []
@@ -46,7 +47,7 @@ IslandMode {
     onInSubChanged: pointerFresh = false
     QsMenuOpener {
         id: top
-        menu: Sys.trayMenu(mode.trayId)
+        menu: Sys.Tray.trayMenu(mode.trayId)
     }
     QsMenuOpener {
         id: sub

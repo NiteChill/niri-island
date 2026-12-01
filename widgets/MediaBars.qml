@@ -3,11 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 
 // The "now playing" bars (Apple's little waveform): a few rounded bars, centred, that follow the music while it
-// plays (Sys.mediaLevels, from cava: bass at the left, treble at the right) and settle low when it's paused.
+// plays (Sys.Media.mediaLevels, from cava: bass at the left, treble at the right) and settle low when it's paused.
 // Without cava they dance on their own. They only move while `running`: the owner sets it to "playing and on
-// screen"; each running MediaBars counts itself in Sys.mediaLevelUsers, so cava runs only while one is shown.
+// screen"; each running MediaBars counts itself in Sys.Media.mediaLevelUsers, so cava runs only while one is shown.
 // Settings: media.bars (the media controls), nowPlaying.* (the music in the notch).
 Item {
     id: bars
@@ -16,19 +17,19 @@ Item {
     property real barWidth: Config.media.bars.width
     property real gap: Config.media.bars.gap
     property real barHeight: Config.media.bars.height
-    property color tint: Sys.mediaColor
+    property color tint: Sys.Media.mediaColor
     Behavior on tint {
         ColorAnimation {
             duration: Config.motion.colorFade
         }
     }
     property bool running: false
-    onRunningChanged: Sys.mediaLevelUsers += running ? 1 : -1
-    Component.onCompleted: if (running) Sys.mediaLevelUsers += 1
-    Component.onDestruction: if (running) Sys.mediaLevelUsers -= 1
+    onRunningChanged: Sys.Media.mediaLevelUsers += running ? 1 : -1
+    Component.onCompleted: if (running) Sys.Media.mediaLevelUsers += 1
+    Component.onDestruction: if (running) Sys.Media.mediaLevelUsers -= 1
 
     // real levels: bar i takes the band at the same place across the spectrum
-    readonly property bool live: running && Sys.mediaLevelsLive
+    readonly property bool live: running && Sys.Media.mediaLevelsLive
     onLiveChanged: {
         if (live || running)
             return;
@@ -42,7 +43,7 @@ Item {
     // within media.bars.ease
     readonly property real follow: 1 - Math.exp(-3 * 1000 / Config.media.bars.framerate / Math.max(1, Config.media.bars.ease))
     function band(i) {
-        const ls = Sys.mediaLevels, n = ls.length;
+        const ls = Sys.Media.mediaLevels, n = ls.length;
         if (n === 0)
             return 0;
         return ls[count > 1 ? Math.round(i * (n - 1) / (count - 1)) : Math.floor(n / 2)];

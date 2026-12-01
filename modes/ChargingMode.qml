@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
@@ -13,13 +14,13 @@ IslandMode {
 
     readonly property var layout: Config.charging
     readonly property real restHeight: island ? island.restHeight : 0
-    readonly property bool full: Sys.battery.full || Sys.battery.percentage >= 100
+    readonly property bool full: Sys.Power.battery.full || Sys.Power.battery.percentage >= 100
 
     implicitWidth: layout.width
     implicitHeight: restHeight
 
     // empty from activation, fills to the level once on screen (appeared)
-    property real fill: Sys.battery.level
+    property real fill: Sys.Power.battery.level
     Behavior on fill {
         id: fillBehavior
         NumberAnimation {
@@ -44,7 +45,7 @@ IslandMode {
         swept = false;
     }
     onAppeared: {
-        fill = Qt.binding(() => Sys.battery.level);
+        fill = Qt.binding(() => Sys.Power.battery.level);
         sweepDone.restart();
     }
 
@@ -81,8 +82,8 @@ IslandMode {
             font.features: {
                 "tnum": 1
             }
-            color: Sys.battery.color
-            text: Sys.battery.percentage + "%"
+            color: Sys.Power.battery.color
+            text: Sys.Power.battery.percentage + "%"
         }
 
         // the bar's battery, at the same size (as tall as a bar item's highlight). Its width keeps the bolt's

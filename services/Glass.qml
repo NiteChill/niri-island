@@ -42,7 +42,7 @@ Singleton {
                     "y": Math.round(s.rect.y),
                     "w": Math.round(s.rect.width),
                     "h": Math.round(s.rect.height),
-                    "r": Math.round(s.radius)
+                    "r": Math.round(s.blurRadius)
                 }));
         const signature = JSON.stringify(next);
         if (signature === _signature)

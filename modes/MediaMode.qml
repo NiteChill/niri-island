@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
@@ -12,7 +13,7 @@ import "../widgets"
 //    always there (the panel never changes height): without the track's timing, an empty bar and --:--
 //  - the controls, centred: previous, play / pause (bigger; the two glyphs swap with a quick scale), next
 // Keys: Space plays / pauses, Left / Right go to the previous / next track, Escape closes.
-// Data and actions: Sys.media*; the position from Sys's anchor (mediaPositionNow / mediaRate), animated.
+// Data and actions: Sys.Media.media*; the position from Sys's anchor (mediaPositionNow / mediaRate), animated.
 // Ways in: the idle bars (idle.media), the launcher, `qs ipc call island toggle media`. Settings: media.*,
 // media.width x the content's height (Apple's Mac island player: ~260 x 138), media.padding.
 IslandMode {
@@ -21,13 +22,13 @@ IslandMode {
     readonly property var layout: Config.media
     launcher: Config.media.launcher
     keyTarget: mode
-    Keys.onSpacePressed: Sys.mediaPlayPause()
+    Keys.onSpacePressed: Sys.Media.mediaPlayPause()
     Keys.onTabPressed: Activity.switchNotchTab()
     Keys.onLeftPressed: previousControl.skip()
     Keys.onRightPressed: nextControl.skip()
 
     // the track shown: frozen while the panel animates out
-    property var media: Sys.media
+    property var media: Sys.Media.media
     readonly property real contentWidth: layout.width - 2 * layout.padding
     readonly property real progressHeight: Math.max(layout.progress.barHeight, elapsed.implicitHeight)
 
@@ -53,18 +54,18 @@ IslandMode {
     readonly property real dpr: Window.window && Window.window.devicePixelRatio > 0 ? Window.window.devicePixelRatio : 1
     // how long the fill takes to move one step (media.progress.stepPixels device pixels: half a pixel reads
     // smoother, the fill's edge is antialiased) at the player's speed
-    readonly property real pixelTime: layout.progress.stepPixels * 1000 * media.length / Math.max(1, bar.width * dpr * Math.max(Sys.mediaRate, 0.01))
+    readonly property real pixelTime: layout.progress.stepPixels * 1000 * media.length / Math.max(1, bar.width * dpr * Math.max(Sys.Media.mediaRate, 0.01))
     // the next read: the next pixel or the next whole second (the times), whichever comes first, at least
     // media.progress.minInterval away (short tracks)
     Timer {
         id: tick
         onTriggered: {
-            mode.position = Sys.mediaPositionNow();
+            mode.position = Sys.Media.mediaPositionNow();
             mode.scheduleTick();
         }
     }
     function scheduleTick() {
-        const rate = Sys.mediaRate;
+        const rate = Sys.Media.mediaRate;
         if (!active || rate <= 0 || media.length <= position)
             return;
         const toSecond = (Math.floor(position) + 1 - position) / rate * 1000;
@@ -76,11 +77,11 @@ IslandMode {
         // not open (or animating out): the position stays where it is
         if (!active)
             return;
-        position = Sys.mediaPositionNow();
+        position = Sys.Media.mediaPositionNow();
         scheduleTick();
     }
     Connections {
-        target: Sys
+        target: Sys.Media
         function onMediaTimelineChanged() {
             if (!mode.dragging)
                 mode.follow();
@@ -90,7 +91,7 @@ IslandMode {
     // position stops where it is), reset once gone.
     onActiveChanged: {
         if (active)
-            media = Qt.binding(() => Sys.media);
+            media = Qt.binding(() => Sys.Media.media);
         else
             media = media;
         follow();
@@ -108,7 +109,7 @@ IslandMode {
     }
     function seekNow() {
         seekDelay.stop();
-        Sys.mediaSeek(position);
+        Sys.Media.mediaSeek(position);
     }
     Timer {
         id: seekDelay
@@ -164,7 +165,7 @@ IslandMode {
         }
         // the triangle's own centre in the icon box (from the glyph's outline), for growing / shrinking in place
         readonly property var part: {
-            const g = Config.glyph(Config.media.icons.skip);
+            const g = Svg.icon(Config.media.icons.skip);
             const pr = g && g.parts && g.parts.length > 0 ? g.parts[0] : null;
             return pr ? { "cx": (pr.x + pr.w / 2 - g.x) / g.w, "cy": (pr.y + pr.h / 2 - g.y) / g.h } : { "cx": 0.5, "cy": 0.5 };
         }
@@ -355,7 +356,7 @@ IslandMode {
                 back: true
                 size: mode.layout.controls.size
                 available: mode.media.canPrevious
-                onClicked: Sys.mediaPrevious()
+                onClicked: Sys.Media.mediaPrevious()
             }
             // play / pause: both glyphs, the one shown scaled up, the other down
             Item {
@@ -402,7 +403,7 @@ IslandMode {
                 TapHandler {
                     id: playTap
                     enabled: mode.media.canPlayPause
-                    onTapped: Sys.mediaPlayPause()
+                    onTapped: Sys.Media.mediaPlayPause()
                 }
             }
             SkipControl {
@@ -411,7 +412,7 @@ IslandMode {
                 x: parent.width - mode.layout.controls.size
                 size: mode.layout.controls.size
                 available: mode.media.canNext
-                onClicked: Sys.mediaNext()
+                onClicked: Sys.Media.mediaNext()
             }
         }
     }

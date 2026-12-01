@@ -3,11 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
 // Bluetooth dropdown (under the bar's Bluetooth icon), calm like the macOS menu: "Bluetooth" and a switch
-// on top, then the devices (Sys.bluetoothDevices; new ones are searched for only while it's open) in two
+// on top, then the devices (Sys.Bluetooth.bluetoothDevices; new ones are searched for only while it's open) in two
 // groups: saved (paired) devices, connected first, then the other devices nearby ("Searching…" while none
 // has shown up). Each row: an icon for the kind of device, the name, at the right the battery level when
 // reported, "Connecting…" / "Pairing…", what went wrong in red, or a blue check when connected. Click (or
@@ -26,14 +27,14 @@ IslandMode {
 
     // look for new devices only while the panel is open
     Binding {
-        target: Sys
+        target: Sys.Bluetooth
         property: "bluetoothScan"
         value: mode.active
     }
 
-    readonly property bool btOn: Sys.bluetooth.enabled
+    readonly property bool btOn: Sys.Bluetooth.bluetooth.enabled
     // the devices shown: frozen while the panel animates out (discovery stops then)
-    property var devices: Sys.bluetoothDevices
+    property var devices: Sys.Bluetooth.bluetoothDevices
     readonly property bool connecting: devices.some(d => d.busy === "connecting" || d.busy === "pairing")
 
     readonly property bool listShown: btOn
@@ -74,8 +75,8 @@ IslandMode {
     }
     Keys.onSpacePressed: toggleBluetooth()
     function toggleBluetooth() {
-        if (Sys.bluetooth.available)
-            Sys.setBluetoothEnabled(!btOn);
+        if (Sys.Bluetooth.bluetooth.available)
+            Sys.Bluetooth.setBluetoothEnabled(!btOn);
     }
     Keys.onReturnPressed: enter()
     Keys.onEnterPressed: enter()
@@ -88,7 +89,7 @@ IslandMode {
     property string attempt: ""
     onActiveChanged: {
         if (active) {
-            devices = Qt.binding(() => Sys.bluetoothDevices);
+            devices = Qt.binding(() => Sys.Bluetooth.bluetoothDevices);
             list.reset();
             list.keyShown = !!island && island.keyboardOpened;
         } else
@@ -106,14 +107,14 @@ IslandMode {
             return;
         if (d.connected) {
             if (layout.clickDisconnects)
-                Sys.disconnectBluetooth(d.address);
+                Sys.Bluetooth.disconnectBluetooth(d.address);
             return;
         }
         attempt = d.address;
-        Sys.connectBluetooth(d.address);
+        Sys.Bluetooth.connectBluetooth(d.address);
     }
 
-    // ---- rows: a ListModel kept in sync with Sys.bluetoothDevices, changed in place ----
+    // ---- rows: a ListModel kept in sync with Sys.Bluetooth.bluetoothDevices, changed in place ----
     ListModel {
         id: rows
     }

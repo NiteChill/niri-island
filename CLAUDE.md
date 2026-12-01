@@ -11,6 +11,9 @@ is a top bar like macOS's with a notch in the middle like the iPhone's Dynamic I
 - the **notch** shows only what happens *now*: volume / brightness / mic feedback, alerts (low battery,
   charging, Wi-Fi connected, headphones, messages, goodbye) and the music playing (its base layer). A click
   on the music grows it into the media controls; a click on the resting notch opens the notification center.
+- the **dock** (since 2026-12-02, the user: "make a macos dock ... take measurement, animation, reflection
+  and everything from official macos publishment or reports"): the apps kept, the ones running, the Trash,
+  along the bottom; magnification, bounces, menus, drag to reorder / remove. See "The dock" below.
 - **notifications** drop in from above the screen's edge as cards under the notch, several at once, and
   stay in a history (the center) saved across reboots. Screenshots are cards that pile up.
 Since 2026-11-30 the notch and everything that comes out of it copy **Apple's Mac Dynamic Island** (the
@@ -36,7 +39,8 @@ island + liquid shader existed even before; also removed on purpose.)
 3. **Run `python3 tools/check-config.py` before you finish.** It must print `OK`. It fails on undocumented
    values, out-of-range values, QML reading a `Config` path that isn't in the schema, a schema section not
    exposed in `services/Config.qml`, a setting missing from config.jsonc (or listed there with a stale commented
-   default), and an SVG icon Icon can't draw (transform, stroke, non-path shape).
+   default), an SVG that uses something Icon can't draw (<use>, <image>, <text>, clip-path, mask, dashes), and a
+   setting nothing reads (remove it, or wire it up).
 4. **Notify the user when you're done** with a task: send a notification to the running island, the
    desktop's notification server (`notify-send -a "Claude Code" "Done" "<one line: what changed>"`). Every
    time, at the very end, after the checks pass.
@@ -51,10 +55,18 @@ shell.qml              entry point: ONE top window (Overlay layer, the whole scr
                        takes the pointer only where something is drawn: `mask`), holding Bar, the notification
                        stack, the dropdown card and the notch (Island + AllModes); islandState (= Activity.current,
                        else "rest"), root.open(name, byKeyboard), keyboard focus, IPC; click outside (`outside`)
+                       + dockWindow (the dock, its own full-screen Overlay window ignoring exclusive zones,
+                       input only where drawn) and dockReserve (a bare window keeping dock.reserved free at
+                       the bottom: a full-height window with its own exclusive zone would be laid out under
+                       the bar's)
 ScreenCorners.qml      rounded screen corners (config screenCorners): 4 click-through overlay windows per screen
 surfaces/
   Bar.qml              the bar: gradient, app name + workspace dots (left), tray + status icons + clock (right,
                        BarItems with their dropdown's name); anchorFor(name) = where a dropdown hangs
+  Dock.qml             the dock: a ListModel synced in place from Sys.Dock.items (each icon keeps its
+                       bounce, grows in / shrinks out), `layout` (one JS pass: slots, magnification, the
+                       hole a dragged icon would drop into), the glass + rim + reflections, the separator,
+                       the Trash, the name label, DockMenu; hiding (fullscreen / autohide + bottom edge)
   ControlCenter.qml    quick settings' own surface: no card, its pieces pop out of the bar's icon (CcModule)
   Dropdown.qml         the dropdowns' card: an Island (attached false, corner role "menu", theme colors) holding
                        AllDropdowns; hangs under Bar.anchorFor(Activity.dropdown), else under the notch; appears
@@ -81,13 +93,23 @@ services/              singletons (registered in services/qmldir)
                        (Config.corner / inner / restCorner / restHeight / attached), the glass's colors (Config.theme =
                        colors.glass; Config.frosted(color) = see-through over the blur) and the font's axes
                        (Config.axes(size, weight)). Each section is a `readonly property var foo: data.foo` line
-  Sys.qml              ALL system data and actions: niri (one event stream: workspaces, focusedApp, overview,
-                       fullscreen; focusWorkspace / toggleOverview), battery + power profile + time left, audio
-                       output + volume + mic + the outputs list (audioOutputs / setAudioOutput), brightness, Wi-Fi,
-                       Bluetooth, media (MPRIS; mediaLevels from cava; mediaColor), clock (+ calendarMonth,
-                       weekdayNames, formatStamp), tray (trayItems, trayActivate / trayMenu), apps, files, pins,
-                       wallpapers, screenshots, shutdown, desktop settings (gsettings: accent, clock format,
-                       color scheme, Focus), notifications (the server, opening their window)
+  system/Dock.qml      the dock's data: pins (dock.json in statePath; no file = dock.apps), running apps
+                       grouped by desktop entry from Sys.Niri.windows, launching (until a window shows,
+                       dock.launch.timeout), urgent, the Trash (gio monitor; its icons via bin/icon);
+                       activate / launch / quit / pin / unpin / movePin / openTrash / emptyTrash / trashFiles
+  system/              ALL system data and actions, one singleton per area (split out of the 2300-line Sys.qml
+                       on 2026-12-02), imported as a namespace: `import "../services/system" as Sys`, read as
+                       `Sys.Power.battery`, `Sys.Wifi.connectWifi(...)`. In their own folder (own qmldir) so
+                       their names can't clash with Quickshell's types (Bluetooth.qml imports Quickshell.Bluetooth
+                       `as Qs`). Power (battery, power profile, saver, auto performance), Clock (time, 12 / 24 h,
+                       today, calendarMonth, weekdayNames), Desktop (gsettings accent / clock format / Focus,
+                       distro, run / read / copyText / copyImage / openFile / openUrl / revealFile, home,
+                       shellFile), Niri (event stream: workspaces, focusedApp, overview, fullscreen; window menu
+                       commands; withWindows / windowFor / focusWindow / appKey; the screen corners), Tray, Launcher
+                       (apps, entryFor, pins, files, the Settings index), Wallpapers, Shelf (+ screenshots, file
+                       transfer keys), Wifi, Bluetooth, Audio (output, mic, micUsers, outputs, playSound), Media
+                       (MPRIS, timeline anchor, cava levels, cover color, mediaFocused), Brightness, Notifications
+                       (the server, `notified`, opening their window), Session (the shutdown goodbye)
   Activity.qml         what is open (one at a time: `dropdown`, the notification `center`, the notch `panel`
                        "media" / "shelf" / "search"; open / toggle / isOpen / closeAll; unknown names ignored, "time" =
                        "calendar")
@@ -96,7 +118,9 @@ services/              singletons (registered in services/qmldir)
   Inbox.qml            the notifications: history (ListModel `model`, newest first, saved in
                        Quickshell.statePath("notifications.json"), historyLimit), the cards on screen (ListModel
                        `banners`, each with its own paused-on-hover time), NEW / OLD (lastSeen), the screenshot
-                       pile, open / action / dismiss / hide / clearAll; `revision` bumps on any change
+                       pile, open / action / dismiss / clearAll; `revision` bumps on any change
+  Svg.qml + svg.js     the SVG files drawn as Shapes (Svg.icon(name), Svg.handwriting(name)): read once,
+                       parsed by svg.js (plain JS, tested under node by tools/test-svg.js), cached
   Glass.qml            the frosted surfaces (every widgets/Frost) and `rects`, what niri blurs (shell.qml's
                        Regions): collected once per event loop turn, replaced only when a whole pixel changed
 island/
@@ -111,6 +135,19 @@ modes/                 one file per mode (name = Activity kind / dropdown name)
                        MicInUseMode (an app recording: orange glyph + dot), NowPlayingMode (cover, bars), GoodbyeMode
   AllDropdowns.qml     the dropdowns: WifiMode, BluetoothMode, BatteryMode, CalendarMode, QuickSettingsMode,
                        SearchMode, WallpaperMode, ScreenshotsMode
+  search/              SearchMode's parts (split out of its 2035 lines on 2026-12-02; SearchMode keeps the state,
+                       the keys, the grid's geometry, the favorites and the sizing, 675 lines): SearchResults (the
+                       search itself, no drawing: kinds, prefixes, calculator, web, scoring, `results`),
+                       SearchField (the field in the notch: `input`, the pill), SearchCard (the card under the
+                       notch: bounce, liquid neck, tint, rim; holds the two below), SearchGrid (favorites + all
+                       apps), SearchResultList (chips' list rows, highlight). Each extracted subtree kept its id
+                       (`content`, `pane`, `grid`, `view`): the new file's root is the same element, created
+                       under the same id, so the mode's own reads didn't change; what it needs from the mode is
+                       a required property (`mode`), and the inner ids the mode used are aliases (grid.hover,
+                       grid.scroll, view.hover, view.scrollAnim, content.input, pane.grid, pane.view).
+                       Checked against the old file: the same results for the same keys and queries, the
+                       opening's frames identical pixel for pixel.
+  quicksettings/       QuickSettingsMode's pieces: Tile (circle + name / state), Round, Level (a slider pill)
 widgets/               reusable pieces
   StyledText  Icon (every assets/icons SVG: `name` + `color`, drawn as a vector Shape)
   LauncherTile (one tile of the launcher's grid: a favorite or an app, icon over name)
@@ -124,6 +161,9 @@ widgets/               reusable pieces
   SettingsRow  GlassRim  MediaBars  MediaCover  PictureCarousel  PanelList (the Wi-Fi / Bluetooth list chrome)
   RollingName (the carousels' title)  Frost (marks a frosted surface: tracks its rectangle in the window for
   niri's blur, registers in Glass)  ScrollFade (a list's edge fades: a gradient in palette.window, or an alpha mask on a see-through card)
+  DockTile (one dock icon: image, pressed darkening, running dot, launch / attention bounces, its reflection
+  drawn into the dock's reflection layer)  DockMenu (the dock's shortcut menu: glass card, accent-lit rows,
+  confirm rows)
   RowHighlight (a list's lit row: springs while shown, fades out in place, jumps when it shows again)
   MovedHover (a HoverHandler reporting only real pointer moves: a still pointer leaves the keys in charge)
   DropZone (the drop zone's drawing: live in DropMode, muted as the empty shelf)  NotchTabs  Switch
@@ -134,28 +174,59 @@ assets/icons/          SVG icons, referenced by file name from the config: Mater
                        and refused (Apple platforms only, whatever the use); five free sets were compared (an
                        artifact page), Fluent then Ionicons were tried, and the user went back to Material
                        ("go back to material symbols filled when it looks better"). Every Apple-traced glyph
-                       is gone: bluetooth.svg, wifi1-3.svg and wifi-off.svg are Material again (as on
+                       is gone: bluetooth.svg, the Wi-Fi icons are Material again (as on
                        2026-11-24), control-center.svg is page_info, previous / next.svg fast_rewind /
                        fast_forward. The battery is Material's Android battery (the user's call): battery.svg =
-                       battery_android_full, viewBox cropped to it (bar.battery.size = its width, 22);
+                       battery_android_full, viewBox cropped to it (bar.battery.size = its width, 22; 24 since 2026-12-01);
                        battery-body.svg = the same without its nub, drawn while a badge shows
                        (Battery.nub); battery-bolt.svg / battery-plus.svg = the bolt and the plus cut out of
                        battery_android_bolt / _plus (their second subpath, made absolute, viewBox cropped),
                        placed where Material draws them: the bolt 11.6 tall (the body's height), the plus 7.8,
                        bar.battery.badge.chargingOffset / saverOffset from the measured bounds, in the
                        battery's own color. Checked at true size (device pixels, zoomed): no stray nub.
-                       Kept as they were: gauge-balanced.svg, skip-triangle.svg (adjusted / derived),
+                       Then (2026-12-01, the user: "the 4 corners a bit rounder and the battery a bit less
+                       tall... a litttleeee bit"): redrawn from it, body 416 units tall instead of 432 (same
+                       width), corners 112 instead of 96, nub 186 tall, viewBox "96 -688 816 416"; bolt 11.2,
+                       plus 7.5 (scaled with the body). 416 because Battery snaps the body's height to whole
+                       device pixels and scales the width with it: 22 wide at 1.25 = 14.02 device px (the old
+                       one drew 15); 400 units rounded to 13 and shrank the width too.
+                       Then "a bit wider, so it looks more elongated": the body 795 units long instead of 720
+                       (viewBox "96 -688 891 416") and bar.battery.size 24, which keeps it 14.01 device px tall
+                       (size * 416 / 891 * 1.25).
+                       Kept as they were: skip-triangle.svg (adjusted / derived),
                        volume-level0 / level1.svg (volume-up's speaker at its place), the distro logos.
-                       Drawn by widgets/Icon: <path> elements only, a viewBox, no transforms, no strokes.
-                       A path starting with a relative "m x y" + more pairs works (Config._svg adds the "l")
+                       Android first (2026-12-01, the user: "use the icons from material symbols that have
+                       android in their names when possible"): the battery was already battery_android_*;
+                       Wi-Fi is android_wifi_3_bar: wifi-android-3.svg whole, -2 its middle arc + dot, -1
+                       the dot (cut from it, the dot's relative "m" made absolute), -off android_wifi_3_bar_off.
+                       The other *_android icons (cell bars, tablet_android, flip_camera_android) have no use
+                       here. Tried before that, the same day, and reverted: AOSP's own icons (the GitHub
+                       mirror's SystemUI / framework drawables): a decade of mixed styles ("why do they look
+                       so ugly"), and not the Pixel's look (that's Material Symbols + Google's closed Pixel
+                       builds). Don't fetch AOSP for icons.
+                       Drawn by widgets/Icon from ordinary SVGs (since 2026-12-02; before, <path> only, no
+                       transforms, no strokes): <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>,
+                       <polygon>; fills and strokes (width, caps, joins), inherited through <g> / <svg>
+                       (Lucide / Tabler / Feather put stroke="currentColor" on the <svg>); fill-rule; transforms
+                       baked in; no viewBox = width / height. Paint colors are ignored (one color). Not drawn
+                       (the checker fails): <use>, <image>, <text>, clip-path, mask, dashes. A file mixing
+                       more than two paint styles (fill, stroke widths) draws the first two (Svg warns).
 assets/fonts/          Inter (InterVariable.ttf, OFL-Inter.txt; the default since 2026-11-30: opsz 14-32, wght) and Allo
                        (AlloVariable.ttf, OFL.txt): axes opsz 9-32, wght 100-900, ROND 0-100
 assets/sounds/         the sounds (WAV), generated by tools/make-sounds.py
 assets/handwriting/    stroked SVGs written by GoodbyeMode
 bin/screenshots        the screenshots picker's helper: `list`, `transfer` (file transfer portal keys)
 bin/wallpaper          lists the wallpapers, reads / sets the current one
+bin/icon               finds icon-theme icons by name (Quickshell.iconPath(name, true) doesn't know the
+                       desktop's theme: "user-trash" came back ""); --size N draws an SVG to a cached PNG
+                       with librsvg (GdkPixbuf): Qt's SVG renderer drew Adwaita's Trash as a black square
+bin/dock-icon          the dock's icon harmonizer: an app's icon redrawn on Apple's icon template (see "The
+                       dock"), cached in ~/.cache/quickshell/dock-icons
 tools/make-sounds.py   synthesizes assets/sounds
-tools/check-config.py  validates config.jsonc against schema.json, QML Config reads, section exposure, icons;
+tools/test-svg.js      node: every SVG in assets/ and tools/svg-fixtures/ rendered as it is and as Icon draws it
+                       (svg.js's output), both by librsvg through ImageMagick, compared pixel by pixel
+tools/check-config.py  validates config.jsonc against schema.json, QML Config reads, section exposure, settings nothing
+                       reads, icons (all folders);
                        RETIRED keys (what niri-settings may still write) only warn
 tools/readme-images.py the README's pictures (docs/*.png) from a staged scratch copy: see Release
 tools/scratch-copy.py  builds a safe test copy (stubbed commands, no keyboard, no reserved space, a grabbable
@@ -247,7 +318,8 @@ Notifications are not notch activities: they go through Inbox (cards + center).
   "Could not register notification server" is expected for a second instance).
 - **Scratch copy** (the default way to test): `python3 tools/scratch-copy.py <scratchpad>/copy --tester
   T.qml [--shelf DIR]` builds it: every command stubbed (search actions, files, the bar menus,
-  the shelf's trash / clipboard), Sys's sounds / wallpaper / opening stubbed (they log "TEST ..."), the
+  the shelf's trash / clipboard), the system services' sounds / wallpaper / opening / volume / brightness / power mode stubbed (they log
+  "TEST ..."), the
   user's config.jsonc left out, its own shelf folder, `exclusiveZone: 0` (else the user's windows move)
   AND `keyboardFocus: None` (an open dropdown takes the keyboard exclusively: on 2026-11-23 the user's
   typing reached a test copy's Wi-Fi dropdown and Space switched their Wi-Fi off and on), the visual
@@ -257,7 +329,7 @@ Notifications are not notch activities: they go through Inbox (cards + center).
   grab's callback (grabbing then changing state in the same handler captures the new state). The grab is
   transparent: composite it over a wallpaper with PIL. A test-copy history / pins live in its own
   `~/.local/state/quickshell/by-shell/<id>`: delete that folder afterwards. Logs: `console.warn`.
-- Fake data for stress tests goes in the copy's Sys. Nothing in a test may connect, run commands or change
+- Fake data for stress tests goes in the copy's services/system files. Nothing in a test may connect, run commands or change
   the system. Never `niri msg action screenshot-screen` (it overwrites the user's clipboard).
 - Real input: `qs ipc call island toggle <name>` is harmless but a toggle. Never send real keys (`wtype`).
   The real mouse wheel / hover can't be tested from here: test the maths instead and say so.
@@ -268,15 +340,15 @@ Notifications are not notch activities: they go through Inbox (cards + center).
 
 ## Rules
 
-### Data: always `Sys`
-- Every piece of system data comes from `services/Sys.qml` (`Sys.battery.*`, `Sys.wifi.*`, `Sys.wifiNetworks`,
-  `Sys.audio.*`, `Sys.time`, `Sys.week`, `Sys.apps`, `Sys.files`...). Running and changing things goes through it
-  too (`Sys.run`, `Sys.openFile`, `Sys.setPowerProfile("balanced")`, `Sys.setWifiEnabled`, `Sys.connectWifi(name,
+### Data: always `Sys` (services/system)
+- Every piece of system data comes from a `Sys.<Area>` service (`Sys.Power.battery.*`, `Sys.Wifi.wifi.*`, `Sys.Wifi.wifiNetworks`,
+  `Sys.Audio.audio.*`, `Sys.Clock.time`, `Sys.Launcher.apps`, `Sys.Launcher.files`...). Running and changing things goes through it
+  too (`Sys.Desktop.run`, `Sys.Desktop.openFile`, `Sys.Power.setPowerSaver(true)`, `Sys.Wifi.setWifiEnabled`, `Sys.Wifi.connectWifi(name,
   psk)`). Modes and widgets never import `Quickshell.Services.*`, `Quickshell.Networking`, `Quickshell.Bluetooth`,
   use `DesktopEntries`/`ToplevelManager`, run `Process`es, or call `new Date()`.
 - Never hand a service object (a network, a device) to a mode to keep: it can be destroyed between updates. Pass
-  plain values and let Sys look the live object up when acting (`connectWifi` takes the network's name).
-- Derived values shared by several components live in Sys once (e.g. `Sys.battery.color`), not recomputed
+  plain values and let the service look the live object up when acting (`connectWifi` takes the network's name).
+- Derived values shared by several components live in their service once (e.g. `Sys.Power.battery.color`), not recomputed
   in each widget.
 - Adding new data: the least CPU possible while staying (almost) instant. In order of preference:
   1. a binding on a Quickshell service (UPower, Pipewire, Networking, Bluetooth, DesktopEntries,
@@ -286,14 +358,14 @@ Notifications are not notch activities: they go through Inbox (cards + center).
      (`Config.system.*`), and restarted `onExited` (`Config.system.restartDelay`);
   3. polling only if nothing can notify you: the slowest interval that still feels instant, and only
      while something visible needs it (bind `running` to the mode being open).
-  Never spawn a process per frame / per keystroke; cache results (e.g. `Sys.apps` is filtered once, not
+  Never spawn a process per frame / per keystroke; cache results (e.g. `Sys.Launcher.apps` is filtered once, not
   on every search). Pick the coarsest precision that's enough. Expose only what's used.
 - Data a panel needs only while open is switched on by the panel: `Binding { target: Sys; property: "wifiScan"
   (radio scanning) / "bluetoothScan" (Bluetooth discovery) / "timeSeconds" (per-second clock); value: mode.active }`. Never always on.
-- Noisy sources: publish only what's shown, and only when it changes. `Sys.wifiNetworks` quantizes signal to
+- Noisy sources: publish only what's shown, and only when it changes. `Sys.Wifi.wifiNetworks` quantizes signal to
   bars, merges same-name access points, sorts stably (connected, saved, bars, name) and is replaced only when
   its JSON signature changes (signal strength moves several times a second while scanning). Anything derived
-  from the clock that only changes daily depends on a date string (`Sys._today`), not on `time`.
+  from the clock that only changes daily depends on a date string (`Sys.Clock._today`), not on `time`.
 
 ### Lists
 - A list that can grow is a `ListView`, not a `Repeater` over a JS array: a Repeater creates every delegate up
@@ -321,10 +393,17 @@ Notifications are not notch activities: they go through Inbox (cards + center).
 - Icons from assets/icons: always `Icon { name: Config.x.icon; color: ... }`, never `IconImage`/`Image`.
   IconImage (QtQuick.Controls.impl) rasterizes, recolors on the CPU and rescales to the 1.25 screen scale:
   blurry edges, and it never draws larger than the SVG's own size. Icon is a `Shape` (CurveRenderer) built from
-  the file's path data, parsed once and cached by `Config.glyph`: sharp at any size, keeps the SVG's
+  the file's outlines, parsed once and cached by `Svg.icon`: sharp at any size, keeps the SVG's
   proportions, `color` animates. Cost: ~0.04 ms to create, ~0.08 ms more on its first frame (200 icons:
   33 ms vs 16 ms to the next frame), negligible at ~30 on screen. `VectorImage` was sharp too but can't be
   tinted and costs 0.36 ms each. App icons from the theme (`Quickshell.iconPath`) stay `Image`.
+  Since 2026-12-02 one Shape with two fixed ShapePaths (a fill and a stroke style: enough for every icon set);
+  a Repeater of Shapes was tried first and nearly doubled the creation cost. Measured against the old
+  one-path Icon, alternating runs (they swing 0.04-0.08 ms with the machine): no difference beyond the noise.
+  The cap / join / fill rule enums are worked out once per file in Svg, not in each Icon's bindings.
+  Considered and left: Qt's svgtoqml (offline SVG -> QML; it bakes each file's colors into generated code,
+  and our icons are recolored and picked by name from the config). Icon.grow = the glyph pushed out by
+  that many pixels (a round stroke around it): CutoutBadge's cut, which was 8 shifted copies.
 - Never leave an `IconImage` with an empty `source` in something created often: ~21 ms to create (13 launcher
   rows froze the island for 300 ms). Doesn't apply to Icon (an empty `name` draws nothing, for free).
 - A binding that returns a new array/object always notifies, even if equal: compare a signature and assign
@@ -335,7 +414,7 @@ Notifications are not notch activities: they go through Inbox (cards + center).
   frame of every spring, 15 times over. IslandMode's `progress`, `scale` and `x` return early for a hidden mode
   (not active, faded out) before touching the island's size (2026-11-13: -17 % main-thread CPU while switching
   modes). Keep that order in new per-mode bindings, and skip work for features that are off (`blurCorner`).
-- Noisy service values (signal strength, battery %) feed a small int/bool property first (`Sys._wifiBars`),
+- Noisy service values (signal strength, battery %) feed a small int/bool property first (`Sys.Wifi._wifiBars`),
   so the object built from them is only replaced when what's shown changes.
 - Every frame the island window draws costs ~2 ms of CPU, whatever changed (2026-11-15: a bare Quickshell
   window with a 2 px rectangle changing 30x/s = 46 ticks per 9 s; ours 55; the window's width didn't
@@ -423,16 +502,16 @@ Each piece keeps the layout that suits it, but they all follow these rules.
 - bar.height 38 (Apple's Mac menu bar too; the notch at rest is 27 since 2026-11-30, centred in it) with the notch at 32 then (2026-11-23: the notch touching the windows felt wrong while music
   played; the user said "taller bar or smaller notch, pick one": the bar, because a smaller notch would
   shrink the music's cover to a speck).
-- Left: the distribution's logo (Sys.distro from /etc/os-release, bar.logo.icons -> Simple Icons logos;
+- Left: the distribution's logo (Sys.Desktop.distro from /etc/os-release, bar.logo.icons -> Simple Icons logos;
   its menu, "system": Files, Settings, Search, Wallpaper, Screenshots, Notifications, then Lock / Log out /
-  Restart / Shut down, the last three asking for a second click), the focused app's name (Sys.focusedApp,
+  Restart / Shut down, the last three asking for a second click), the focused app's name (Sys.Niri.focusedApp,
   bold; its menu, "app": the window's title, Fullscreen, Maximize, Float, Center, Close, by niri id {id};
   niri has no minimize). Rows follow the window (2026-11-24, "it stays maximize even when maximized"):
-  a menuList row with `state` shows `onTitle` / `onIcon` while Sys.focusedState[state] is on (Float ->
+  a menuList row with `state` shows `onTitle` / `onIcon` while Sys.Niri.focusedState[state] is on (Float ->
   Tile, Maximize -> Restore, Fullscreen -> Exit fullscreen). niri gives is_floating; fullscreen and
-  maximized are measured (window = output size; column >= bar.appMenu.maximizedShare of its width) and the workspaces (Sys.workspaces, dots, the active one a longer pill; off by default since 2026-11-25, the user: "remove the workspace visualizer by default": bar.workspaces.show). Both menus
+  maximized are measured (window = output size; column >= bar.appMenu.maximizedShare of its width) and the workspaces (Sys.Niri.workspaces, dots, the active one a longer pill; off by default since 2026-11-25, the user: "remove the workspace visualizer by default": bar.workspaces.show). Both menus
   are MenuMode with a menuList setting (bar.logo.items / bar.appMenu.items).
-  Sys.focusedApp falls back to the focused workspace's active window: while the bar's window has the
+  Sys.Niri.focusedApp falls back to the focused workspace's active window: while the bar's window has the
   keyboard (a dropdown open) niri reports no focused window, and the app's name vanished (2026-11-23).
 - Workspaces: ONE TapHandler (the BarItem's) decides from where the click landed (dots.itemAt(i).contains):
   on a dot = focus-workspace, elsewhere = toggle-overview. A dot's own TapHandler fired and then the item's
@@ -441,8 +520,8 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   hand only when `clickable` (by default: it has a dropdown). Anything passive in the bar must not. Tray
   icons: a click (left or right) opens the app's menu when it has one (macOS menu bar extras; DashBeam did
   nothing on "activate"), else its main action; middle click = the main action; clickable =
-  Sys.trayClickable. The menu is drawn by the shell: the "tray" dropdown (TrayMenuMode, Activity.trayId
-  = which app; QsMenuOpener over Sys.trayMenu(id); submenus with a Back row; mnemonic _ / & stripped),
+  Sys.Tray.trayClickable. The menu is drawn by the shell: the "tray" dropdown (TrayMenuMode, Activity.trayId
+  = which app; QsMenuOpener over Sys.Tray.trayMenu(id); submenus with a Back row; mnemonic _ / & stripped),
   under its icon (Bar.anchorFor("tray")), hover-switching between tray icons like the rest
   (BarItem.lit / switchable, Bar.aimTo("tray:<id>")). The system's own drawing (item.display) needs
   `//@ pragma UseQApplication` (Quickshell as a widgets app): without it, it silently did nothing.
@@ -478,21 +557,35 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   opens from quick settings' Bluetooth word and hangs under the quick settings icon (anchorFor).
 - Measured on Apple's menu bar (2026-11-30, apple.com's @2x renders): 38 tall, 13 px regular text (the
   app's name bold), status glyphs ~10.5 tall on a ~34 pitch, in the order battery, Wi-Fi, Control
-  Center, clock: bar.battery.size 22, wifi.size 15, quickSettings.size 13, item.padding 9. Still white
+  Center, clock: bar.battery.size 22, wifi.size 15, quickSettings.size 13, item.padding 9. Then
+  (2026-12-01, the user: "icons a bit bigger except the battery"): wifi / quickSettings 16 (17 tried), tray.size 18 (the logo tried at 18, back to 16: "distro a bit smaller"). Still white
   over the gradient; the clock still the time only (the user's call, 2026-11-25).
-- Right, in order: tray (Sys.trayItems; click = activate, or the menu for menu-only items; right click =
+- Right, in order: tray (Sys.Tray.trayItems; click = activate, or the menu for menu-only items; right click =
   the item's own menu via `item.display(window, x, y)`, drawn by the system; tray.monochrome off by
-  default: colorizing an icon drawn on a filled square gave a white square), then (battery before Wi-Fi since 2026-11-30, macOS's order) Wi-Fi (bars; wifi-off.svg while off), battery (the bolt / plus cut into its end:
-  bar.battery.badge; in the alerts' color, Sys.battery.color, percentage included, since 2026-11-24: "make
-  the battery icon the same as in the alerts"; bar.battery.colored off = white like the rest), quick settings (control-center.svg), the
+  default: colorizing an icon drawn on a filled square gave a white square), then (battery before Wi-Fi since 2026-11-30, macOS's order) Wi-Fi (bars; wifi-android-off.svg while off), battery (the bolt / plus cut into its end:
+  bar.battery.badge; in the alerts' color, Sys.Power.battery.color, percentage included, since 2026-11-24: "make
+  the battery icon the same as in the alerts"; bar.battery.colored off = white like the rest), quick settings (settings.svg, the gear, at 15 since 2026-12-01 (16 later that day): the user found page_info "ugly"; settings_applications, a gear in a square, read as a block at bar size), the
   clock: the time only (bar.clock.dateFormat "" since 2026-11-25, "only write the hour"; it was "ddd d MMM"). No volume icon (the user: "no sound slider in the
   top bar"): the volume is in quick settings and the notch.
 - Hiding over a fullscreen window slides the bar up through the screen's top edge at full opacity, like
   the macOS menu bar (Bar.shownLevel; only its shade, which reaches below it, fades; bar.hideDuration
   320). Fading the whole bar as it moved read as it vanishing (2026-12-01, "it just disappears";
-  measured: 58 % faded after 22 of its 38 px). Tested by forcing Sys.fullscreen and bar.edgeHovered in
+  measured: 58 % faded after 22 of its 38 px). Tested by forcing Sys.Niri.fullscreen and bar.edgeHovered in
   a copy and logging the slide per frame (the reveal / hide timings themselves were already right).
-- Fullscreen (Sys.fullscreen: the active window of the active workspace is the output's logical size,
+- macOS 27 on the touchscreen MacBook Pro (2026-12-02, the user: "the time, settings, what icons show,
+  how the battery looks ... everything should be as close as possible"), measured on apple.com's
+  /macbook-pro/proled-xdr-display/ Dynamic Island renders (1 pt = 2 px: the window buttons 39.5 px apart
+  = 20 pt) and /os/macos/'s hero_macbook: right side = battery, Wi-Fi, Control Center, Siri, then the
+  clock "Wed Apr 1  9:41 AM"; no Spotlight icon; the bar has no fill but is darker at the top (our
+  gradient stays). Ours now: [tray] [Focus moon, only while Focus is on, bar.focus] battery, Wi-Fi,
+  quick settings (switches.svg: two switches drawn for us, an outline one with its knob left over a
+  filled one with its knob cut out right, Control Center's idea; not traced), search (bar.search, in
+  Siri's place: opens the launcher), clock with the date (bar.clock.dateFormat "ddd MMM d": this reverses
+  2026-11-25's "only write the hour", at the user's request for macOS's clock; 12 h = "h:mm AP").
+  Battery: Apple's body is our body (1.9 : 1, corner 0.27 of the height); its nub is shorter (0.29 of the
+  height, 0.5 pt off the body): battery.svg's nub redrawn (viewBox 96 -688 875 416, battery-body.svg
+  too), bar.battery.size 22 (= Apple's 20 + nub). Checked side by side with Apple's at 2 px / pt.
+- Fullscreen (Sys.Niri.fullscreen: the active window of the active workspace is the output's logical size,
   overview closed): the bar slides up and fades (bar.hideInFullscreen); the notch stays. Resting the
   pointer on the top bar.reveal.edge px (shell.qml's revealEdge, in the input mask only while hidden)
   brings it back after bar.reveal.showDelay (2026-11-24, "so that the top bar is still accessible"); it
@@ -509,7 +602,7 @@ Each piece keeps the layout that suits it, but they all follow these rules.
 - Opening the notch (2026-11-23, after a peek design was tried and dropped: "no preview mode at all";
   hover opening was dropped too, "click only"): a click on the resting notch or the music opens the real
   player (MediaMode) or the real shelf (ShelfMode), Activity.openNotch: the shelf when something was put
-  on it in the last island.tabs.recent s (Sys.shelfTouched), else the player when music plays, else the
+  on it in the last island.tabs.recent s (Sys.Shelf.shelfTouched), else the player when music plays, else the
   shelf. When both have something (Activity.notchTabs), tabs show in a small black pill of their own
   just under the open notch, NookNotch-style (the user's reference, 2026-11-23; a navbar inside the notch
   came first): widgets/NotchTabs in shell.qml, riding the notch's bottom edge (y = island bottom +
@@ -532,13 +625,13 @@ Each piece keeps the layout that suits it, but they all follow these rules.
 - The drop zone (DropMode, class "drop", first in island.priority; 2026-11-23: "more inviting, and not as
   big"): while something is dragged over the notch (Activity.dropping) it's a 280 x 92 notch with a
   dashed outline, a bobbing download arrow, "Drop to keep it" and the folder's name. Dropped: bin/shelf
-  add, then Sys.shelfAdded opens the shelf focused on the new file (Sys.shelfFocus).
+  add, then Sys.Shelf.shelfAdded opens the shelf focused on the new file (Sys.Shelf.shelfFocus).
 - The shelf (ShelfMode, notch panel "shelf"; 2026-11-23: "the island holds screenshots. it should have
   a folder dedicated to it"): the files of shelf.folder (~/Island), newest first, in PictureCarousel
   (the old screenshots picker's interface, which it replaced). Two ways in: dropped on the notch (a
   DropArea over the Island in shell.qml: Activity.dropping opens the shelf, "Drop to keep it here";
   bin/shelf add copies files, downloads http(s) addresses, "name 2.ext" for taken names, the copy dated
-  now so it sorts as new) and every screenshot (Inbox._screenshot -> Sys.shelfKeep -> bin/shelf keep: a
+  now so it sorts as new) and every screenshot (Inbox._screenshot -> Sys.Shelf.shelfKeep -> bin/shelf keep: a
   hard link, no extra space, else a copy). Each card: a picture as itself, else the desktop's thumbnail
   (bin/shelf list runs the installed /usr/share/thumbnailers into ~/.cache/thumbnails/large, the
   freedesktop cache Files uses: PDFs, videos, office files, fonts), else the type's icon + name
@@ -548,7 +641,7 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   Click / Enter = open, right click / Shift+Enter = show in Files, Ctrl+C = copy a picture, Delete or the
   dark × on the front card (PictureCarousel.removeIcon: drawn in the card, so it moves with it; the
   carousel's own tap ignores it) = shelf.removeCommand. Removing: the card shrinks and fades
-  (PictureCarousel.leavingPath, carousel.leave.*), then it's taken off Sys.shelf at once (no wait for the
+  (PictureCarousel.leavingPath, carousel.leave.*), then it's taken off Sys.Shelf.shelf at once (no wait for the
   trash and a re-read), the selection stays at its place and the card taking it slides in from its side
   (PictureCarousel.relocate; before, followNewest jumped back to the newest) (gio trash: never deleted outright), drag the front card
   out = the file (portal key for sandboxed apps, as before). Real drops from other apps onto the notch
@@ -556,12 +649,12 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   Listing never waits for thumbnails (2026-11-23: the shelf opened "empty", focused on nothing, for the
   second a dropped PDF's preview took): `bin/shelf list --cached` comes at once, `bin/shelf thumbnails`
   then makes the missing ones and the folder is read again; a dropped file is put at the front of
-  Sys.shelf the moment the copy is done. It grows island.rest.hoverGrow under the pointer (it can be clicked) and a
+  Sys.Shelf.shelf the moment the copy is done. It grows island.rest.hoverGrow under the pointer (it can be clicked) and a
   click toggles the notification center; a small dot (colors.notificationDot) while some are new.
 - The music (NowPlayingMode, 2026-11-23): the base layer, nowPlaying last in island.priority: shown the
   whole time music plays, every alert covers it, then it comes back; paused, it stays nowPlaying.linger s.
   nowPlaying.width x height (110 x 28 since 2026-11-30, Apple's compact), cover (a rounded square) at the left, bars at the right. Not while you're in the player (nowPlaying.hideWhenFocused,
-  Sys.mediaFocused): the MPRIS player's desktop entry / identity against niri's focused app id; for a
+  Sys.Media.mediaFocused): the MPRIS player's desktop entry / identity against niri's focused app id; for a
   browser (nowPlaying.browsers) the tab in front must be the playing one, judged from the window's title
   (= the active tab's): it holds the track's title, or a music site's name (nowPlaying.musicSites; Zen on
   YouTube Music titles its window just "YouTube Music — Zen Browser"). Can't tell = keep showing it. Click = the media controls (MediaMode) grow out of the notch.
@@ -587,7 +680,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   percentage (LevelSlider.segments / segmentRadius / trackOpacity). Expanded: AirDrop 233 x 145, the music 259 x 138 (45 cover at 14 in, 10 to the text,
   a thin grey 5 px bar, the controls centred); corners ~28; the top edge never moves.
 - Two live activities: Apple's "minimal" (SupportsIslandMitosis in macOS): one in the notch, the other a
-  detached circle beside it. Ours: the music and the mic in use (Sys.micUsers: Pipewire input streams,
+  detached circle beside it. Ours: the music and the mic in use (Sys.Audio.micUsers: Pipewire input streams,
   micInUse.ignore leaves cava out); island.priority picks which takes the notch; anything else covering
   the notch folds the bubble back in.
 - Glass: Apple's Liquid Glass shader isn't public; rebuilds agree on blur + refraction strongest at the
@@ -622,11 +715,22 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   a fullscreen window a click outside did nothing. No auto-close when the mouse leaves (Mac menus don't).
 - Wi-Fi / Bluetooth: "Wi-Fi" + switch, then PanelList (saved, then others; Wi-Fi's password field inline
   under its row, Bluetooth's pairing / connecting states, as before). Nothing found yet: "Searching…".
-  Scanning / discovery only while open (Binding on Sys.wifiScan / bluetoothScan).
+  Scanning / discovery only while open (Binding on Sys.Wifi.wifiScan / bluetoothScan).
 - Battery: "Battery" + the percentage (green while charging, red when low), the time left / to full /
-  "Fully charged" in grey, then "Power mode" and the three modes as rows (icon, name, check; Up / Down /
-  Enter).
-- Calendar (2026-11-23, replaced the time panel): the month (Sys.calendarMonth(offset)), ‹ › and the wheel /
+  "Fully charged" in grey, then one row, Battery Saver (the leaf, battery.saver.*; click / Enter / Space
+  toggles), then the settings row.
+- Power modes (2026-12-01, the user: "make the perf mode turn on automatically when plugged in and above
+  50. the power mode now just has a toggle for battery saver"): the user only toggles battery saver
+  (Sys.Power.setPowerSaver, Sys.Power.battery.saver); the rest is automatic (Sys.Power._applyPowerProfile): performance while
+  on the charger (UPower.onBattery false) above battery.autoPerformance.above %, balanced otherwise; saver
+  on is never overridden, turning it off hands back to the automatic choice. It acts only when that wish
+  changes, after battery.autoPerformance.settle ms (at startup onBattery reads true for a moment), and only
+  once power-profiles-daemon has answered (PowerProfiles has no ready flag and reads Balanced before:
+  hasPerformanceProfile is the sign; without it nothing switches). The three-mode rows, quickSettings.power.*,
+  colors.performance (the user: "no color when perf mode is on. not the ugly red. just a silent boost": performance shows nowhere, no color, icon or pop-up), gauge-balanced.svg and
+  speed.svg went. scratch-copy.py stubs `PowerProfiles.profile = p` in the copy's Power.qml (it would switch the
+  real profile).
+- Calendar (2026-11-23, replaced the time panel): the month (Sys.Clock.calendarMonth(offset)), ‹ › and the wheel /
   Left / Right move months, a click on the title comes back (a tap area over the title only: on the whole
   header it also caught the arrows, and › never left the year); weekday letters; six weeks always (constant
   height); today in a time.accent circle; optional week numbers.
@@ -697,21 +801,21 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   sliding highlight; arrows move, Enter opens, Ctrl+Left / Right or dragging a tile reorders (tiles are a
   ListModel moved in place, so each slides to its new slot with the highlight's spring; the dragged one
   follows the pointer), Ctrl+P (search.pins.key) or a right-click pins / unpins a result or tile; pinned
-  results show a small pin. Saved system.saveDelay after the last change. Stored by Sys (Sys.pins, pins.json in Quickshell.statePath: per shell
+  results show a small pin. Saved system.saveDelay after the last change. Stored by Sys (Sys.Launcher.pins, pins.json in Quickshell.statePath: per shell
   copy, so a scratch copy has its own; delete the copy's file after a test). Files and calculations can't
   be pinned.
   Kinds (2026-11-16): calculator, files, settings and the web each have search.<kind>.mode: "always"
   (mixed in; files and settings their best search.<kind>.mixedResults, files by name only), "prefix"
   (only after one of search.<kind>.prefixes) or "off". A prefix of any kind that isn't off turns into
   that kind's pill (search.<kind>.label / pillIcon / placeholder) and searches only it. Defaults: files
-  prefix, the rest always. Settings come from the desktop Settings app (Sys.settingsIndex, read from
+  prefix, the rest always. Settings come from the desktop Settings app (Sys.Launcher.settingsIndex, read from
   search.settings.indexCommand = `settings --index` each time the search opens; Enter runs
   search.settings.openCommand = `settings <page>`); without the app, none show. Each setting shows its
-  page's icon from the Settings app (the index's iconFile, an absolute path: Config.glyph reads a name
+  page's icon from the Settings app (the index's iconFile, an absolute path: Svg.icon reads a name
   starting with "/" as a file; `flip` = drawn upside down, like the app's sidebar), unless
   search.settings.pageIcons is off (then search.settings.icon).
   Web (2026-11-15): the last result is always a web search for what's typed (search.web.*, Google by
-  default, Sys.openUrl through xdg-open), or opening it when it looks like an address ("rust-lang.org");
+  default, Sys.Desktop.openUrl through xdg-open), or opening it when it looks like an address ("rust-lang.org");
   then the browser comes forward (2026-11-19, search.web.focusBrowser: a running browser opened the tab
   behind or on another workspace, "it seems to have done nothing"): the default browser's desktop file
   (search.web.browserCommand) matched against niri's windows like a notification's sender (_senderWindow),
@@ -721,7 +825,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   instead of fading; a menu "pops open" out of its button), since 2026-12-01 (the user: the shared card
   fading out around Control Center's pieces looked "weird"): the dropdown card grows out of its icon
   (panel.appear.popFrom, scaled around the icon's point as it fades in) and is drawn back into it on
-  closing; its blur only once it's whole (panel.appear.blurAbove: the blur can't scale). Quick settings
+  closing; its blur scaled with it (Frost.scaleBy, since 2026-12-02; before, only once it was whole). Quick settings
   has its own surface (surfaces/ControlCenter.qml: an unclipped Island with no fill, never springing its
   size), so for the card, switching to it is closing: the card retracts into its icon while each piece
   (CcModule) springs out of the Control Center icon (quickSettings.cc.pop.*: from 0.2, the island's grow
@@ -739,7 +843,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   dropdown card fades away; each widgets/CcModule its own Frost + fill + GlassRim) on a 4 x 54 grid with
   12 gaps (quickSettings.cc.*, measured on Apple's support screenshot): Wi-Fi / Bluetooth / Focus tiles
   (circle toggles, the text opens the menu or toggles Focus; long names wrap to two lines like "Do Not /
-  Disturb"), Now Playing 2 x 2, round mic and energy-mode buttons (the latter opens the battery menu),
+  Disturb"), Now Playing 2 x 2, round mic and battery saver buttons (the leaf, battery.saver.icon: a click toggles it, 2026-12-01),
   Display / Sound slider pills (Sound's end button unfolds the outputs). Keys: handleKey, reading order.
   What follows is the history before it.
 - Quick settings stays the row of circles (2026-11-25): two redesigns were built that day and reverted at
@@ -762,7 +866,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   (quickSettings.power.menu.backdropBlur; 2026-11-15, the plain dropdown over a sharp panel didn't look
   right). Escape and clicks elsewhere close it first. Tried and dropped (2026-11-15): the badge spreading
   across the row into three badges while the other switches stepped back (the user preferred a dropdown). Balanced's
-  icon is gauge-balanced.svg: speed.svg (performance) with its needle straight up (a scales icon felt odd). Under the row, brightness (only with a backlight) and volume as the pop-ups'
+  icon was gauge-balanced.svg (removed 2026-12-01 with the three modes). Under the row, brightness (only with a backlight) and volume as the pop-ups'
   own LevelRow (icon left, value right; 2026-11-14: bars, ruler bands and an accent track with a white thumb
   were tried first). While quick settings is on screen, nothing it already shows gets a pop-up
   (`Activity._inQuickSettings`): volume / brightness (the bars bounce instead), mic, Wi-Fi connected,
@@ -782,13 +886,13 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   plain { key, accepted } objects (never real keys). The power menu keeps the badge's soft color (the tint
   over the island, opaque), no outline.
   Sound output (2026-11-23, the bar has no volume icon on purpose): under the volume, "Sound output" and
-  the output in use; a click unfolds Sys.audioOutputs (Pipewire sinks, plain values) to pick another
-  (Sys.setAudioOutput -> Pipewire.preferredDefaultAudioSink). Keyboard (2026-11-24): the line is a spot
+  the output in use; a click unfolds Sys.Audio.audioOutputs (Pipewire sinks, plain values) to pick another
+  (Sys.Audio.setAudioOutput -> Pipewire.preferredDefaultAudioSink). Keyboard (2026-11-24): the line is a spot
   after the level rows (Space / Enter unfold, focus on the output in use; again folds), each output a
   spot while unfolded (Space / Enter pick it); the focus highlight takes the rows' own hover rectangle.
 - Media controls (2026-11-14, Apple's expanded "now playing"; since 2026-11-23 the one panel that grows
   out of the notch, from a click on the music playing in it): cover (rounded tile, a note without one), title in white
-  over the artist in grey, MediaBars at the far right in the cover's color (Sys.mediaColor: ColorQuantizer,
+  over the artist in grey, MediaBars at the far right in the cover's color (Sys.Media.mediaColor: ColorQuantizer,
   local covers only; https covers use media.accent.fallback); progress = elapsed, LevelSlider (drag seeks,
   debounced), "-time left"; previous / play-pause (bigger, glyphs swap with a scale) / next, centred. Previous / next are
   one triangle drawn twice (media.icons.skip): skipping (click or arrow key) grows a new triangle in at the
@@ -802,7 +906,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   signals carry the truth. Firefox only knows a length when the site reports it (YouTube Music doesn't) or
   when it can guess from the tab's media element, and it gives up while the tab has more than one (Firefox
   source: MediaPlaybackStatus "Count != 1"; YouTube Music's song-page clip, YouTube's previews): no length,
-  Position 0, no signals. A track that had a length keeps it (Sys._knownLength, same player + title +
+  Position 0, no signals. A track that had a length keeps it (Sys.Media._knownLength, same player + title +
   artist) and Sys counts the time itself, no seeking (media.lengthGuessed); a track that never had one has
   no timing (MediaMode.hasTimeline). Tested with a fake player (2026-11-15).
   Untimed (2026-11-19, "broken half the time"): Firefox / Zen build both Position and mpris:length from
@@ -822,7 +926,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   Covers (MediaCover) have smoothed corners (Config.roundedRectPath, island.cornerSmoothing).
   The bars follow the real sound through cava (`sudo dnf install cava`; media.bars.realSound; Fedora's cava
   has no PipeWire input: `method = pulse`, through pipewire-pulse), run by Sys
-  only while music plays and a MediaBars is running (Sys.mediaLevelUsers); without cava they dance on their
+  only while music plays and a MediaBars is running (Sys.Media.mediaLevelUsers); without cava they dance on their
   own. Tested with a fake cava + fake player; never seek the user's real player to test.
 - Wallpaper picker (a dropdown under the notch since 2026-11-23; 2026-11-16, the user's reference: a tilting card carousel): pictures of wallpaper.folders
   (default ~/Pictures/[Ww]allpaper*, the Settings app's folder) as landscape cards in the screen's
@@ -841,7 +945,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   is over, not only the front one (each card maps the pointer into itself), wide and faint, a sheen
   rather than a spot ("less shiny neon like": opacity 0.12, radius 1.6, a middle stop at 0.3 at
   half-way, fading in / out over shine.fade; 2026-11-24). Left / Right,
-  wheel, drag, click a side card pick; Enter or a click on the front card applies (Sys.setWallpaper ->
+  wheel, drag, click a side card pick; Enter or a click on the front card applies (Sys.Wallpapers.setWallpaper ->
   bin/wallpaper set: same line the Settings app writes, so it agrees; it watches settings.kdl). A check
   badge marks the wallpaper in use (read back after applying, so a failed save doesn't stay); each
   opening starts on it. The name sits on top by default like Wi-Fi / Bluetooth (wallpaper.name.position,
@@ -854,22 +958,22 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   Ways in: launcher, IPC. Tested in a scratch
   copy with a folder of symlinks and setWallpaper stubbed (never apply a real wallpaper to test).
 - Screenshots picker (a dropdown under the notch since 2026-11-23; 2026-11-17, "the same way wallpaper does"): ScreenshotsMode = PictureCarousel over
-  Sys.screenshots (bin/screenshots list: screenshot.folder, screenshots.extensions, newest first, sizes
+  Sys.screenshots (removed; bin/screenshots list: screenshot.folder, screenshots.extensions, newest first, sizes
   from the files' headers; read when it opens). Each card takes its picture's proportions held between
   screenshots.card.minRatio / maxRatio (the user: cards flex, but a thin one stays a normal rectangle,
   cropped around its centre); pictures always fill their card (a first version letterboxed them whole:
   rejected). PictureCarousel spaces neighbours so each shows the same strip behind the front card.
-  "Today at 19:52" above (screenshots.name.*, Sys.hour24). Enter / click on the front card copies it as an
-  image (Sys.copyImage: screenshots.copyCommand, wl-copy with the file's mime type) and tags it with a
+  "Today at 19:52" above (screenshots.name.*, Sys.Clock.hour24). Enter / click on the front card copies it as an
+  image (Sys.Desktop.copyImage: screenshots.copyCommand, wl-copy with the file's mime type) and tags it with a
   copy glyph + "Copied" (screenshots.copied.*; a bare check didn't say what happened: Badge now takes a
   `label` and widens into a capsule, activity.badgeLabel.*). Shift+Enter or a right click on the front
-  card shows it in Files, selected (Sys.revealFile; screenshots.revealCloses). Drag the front card up / down (sideways slides the row) out of the island: a real Wayland
+  card shows it in Files, selected (Sys.Desktop.revealFile; screenshots.revealCloses). Drag the front card up / down (sideways slides the row) out of the island: a real Wayland
   drag (Drag.Automatic) offering application/vnd.portal.filetransfer (+ .files) = a file transfer portal
   key, then text/uri-list; no text/plain (a text field took the path as text). The key is the fix for
   sandboxed apps: Zen is a Flatpak that can read only Downloads, so a file:// path dropped into Gmail
   became a link (the user: "not just the link"); through the portal it gets its own copy, the way Files
-  hands files over. Sys.offerFile asks bin/screenshots transfer (running only while the panel is on
-  screen, Sys.fileTransfer) for a key as soon as a picture is in front. Checked: a key retrieved from
+  hands files over. Sys.Shelf.offerFile asks bin/screenshots transfer (running only while the panel is on
+  screen, Sys.Shelf.fileTransfer) for a key as soon as a picture is in front. Checked: a key retrieved from
   inside Zen's sandbox gives /run/user/1000/doc/<id>/<file> (flatpak run --command=sh ... gdbus
   RetrieveFiles; flatpak document-unexport the test file afterwards). While the drag runs
   Activity.draggingOut keeps the panel from auto-closing and unmaps the click-outside layer (it would
@@ -896,6 +1000,115 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   brings a new one. A panel reacting to a new list does it from the carousel's own onPicturesChanged:
   the mode's handler ran before the carousel had the list, and its selection named the old picture
   (both panels, fixed 2026-11-17).
+
+### The dock (2026-12-02)
+- Measured on macOS 27 Golden Gate (second round, the user: "the measurements aren't right. check the
+  roundness of the corners, the height, the outline, the transparency and blur on the golden gate latest
+  mac"): Apple's iMac M6 press images (apple.com/newsroom/2026/10/apple-unveils-new-imac-with-m6/, the
+  *_big.jpg.large_2x.jpg: flat front views, the screen 1310 px for 2240 pt, 1 px = 1.71 pt; the
+  Messages-Safari one has a plain wallpaper behind the Dock). The first round used the MacBook render,
+  whose Dock macOS had shrunk to fit 26 icons: wrong. Measured: icon pitch 67.9 (tiles of 64, macOS's
+  default size, + gap 4), glass 86 tall (padding 11 above / below the tiles), 8 from the end tiles to the
+  glass's ends (dock.sidePadding), 4 above the screen's bottom, corners ~20 continuous (corners.dock: a
+  quarter of the height, not a pill; fitted on the rim's path row by row), dots ~3.5 at ~6 above the
+  bottom. Then scaled to the user's 14-inch screen (2026-12-02, "scale everything down a little bit since
+  my screen isn't as big as a mac one"): x 0.8125, tiles 52, gap 3, padding 9 / 6.5, margin 3, corner 16,
+  magnified 78, dots 3. The glass is clear: inside, the wallpaper reads within 1-2 levels of outside (no tint, no
+  shadow: dock.glass.opacity 0.03, shadowOpacity 0); its edge (dock.rim, GlassRim's `look`) is a light
+  line all round: +15-20 levels at the top, +25 at the bottom, ~+2 on the sides (glass.rim's dark sides
+  are wrong for it). The blur itself can't be read on a plain wallpaper; ours is niri's (global). Inside,
+  the wallpaper's colours are ~10 % more saturated (blue +13, red -5, same brightness): niri's blur
+  `saturation 1.1` (~/.config/niri/config.kdl, validated). The edge's true strength: the render's pixel
+  is 1.71 pt, a 1 pt line reads diluted, so top 0.34 / bottom 0.45 / sides 0.04 (dock.rim).
+- Icons are harmonized (appIcons.*, a section of its own since the launcher uses them too: Sys.Launcher.appIcon;
+  the user: "make something that takes icons and armonizes them by
+  wrapping them in the apple's rounded square's icon template ... for icons like zen or zed, make sure
+  they have the correct border radius and are the correct size"): bin/dock-icon finds each icon (bin/icon's
+  find: every data folder, Flatpak exports, pixmaps, absolute paths like Zed's) and redraws it on Apple's
+  macOS icon grid as an SVG drawn by librsvg (GdkPixbuf): 1024 square, 824 body, continuous corner
+  185.4, the template's drop shadow, a light top / bottom edge. An icon whose opaque part is square
+  (icons.squareness) and fills its box (icons.fill) is cropped to that part and cut to the corner (its
+  own corners and margins thrown away: Zen, Zed, Ghostty, the Settings app); any other shape goes on a
+  light plate at plate.scale (Files' cabinet, Calculator), like macOS's "icon jail". Cached PNGs in
+  ~/.cache/quickshell/dock-icons (key: file, mtime, size, style); Sys.Launcher.appIcon(name) asks for new
+  names in batches (one bin/dock-icon per batch, answers read line by line, published once per event loop
+  turn) and returns the theme's icon meanwhile. The dock, the launcher's tiles, its result rows and the
+  field's top hit all use it ("the new icon should also live in the launcher so everything is cohesive"). The Trash isn't harmonized (Apple's isn't a square either) and is
+  off by default (dock.trash.show, the user: "it's useless for me").
+- Apple publishes no Dock numbers: the HIG has none, support.apple.com's Dock page ("Use the Dock on Mac")
+  only behaviour: up to three recent apps, a separator, Remove by dragging out, Control-click menus
+  (Options > Keep in Dock, Quit). defaults' magnification max is 128 (largesize); magnification is OFF by
+  default on macOS: ours is on (dock.magnification.enabled, 96 = 1.5x), the user asked for its animation.
+- Magnification: no published curve (only third-party clones: cosine falloffs over ~140 px). Ours: a raised
+  cosine (1 + cos(pi d)) / 2 over dock.magnification.reach icons (3 = 141 px), zero slope at both ends; the
+  growth left of the pointer goes left, the rest right, so the point under the pointer stays put (the
+  glass widens around it, off-centre, like macOS). Grows / settles over magnification.duration on entering /
+  leaving; while moving, it follows the pointer with no animation (macOS does).
+- "Reflection": Tahoe / Golden Gate have no mirrored icons (that was Leopard-Mavericks' 3D shelf); Liquid
+  Glass's reflection is its edge (dock.rim). The mirrored icons exist (dock.reflection, a layer masked by
+  a rounded gradient, moving down as an icon hops) but are off by default: next to Apple's they read as
+  a smudge under the icons.
+- Bounces: launch = hops of bounce.height every bounce.duration until the app's first window (by desktop
+  entry) shows or launch.timeout; attention = a niri window turning is_urgent (WindowUrgencyChanged) ->
+  attentionCount higher hops. Values estimated from recordings' feel, not measured.
+- Running apps: Sys.Niri.windows (published from the event stream, signature without titles: titles
+  change all the time) grouped by desktop entry (Launcher.entryFor + StartupWMClass), else "window:<app
+  id>" (can't be kept). Click = its most recently focused window (niri focus-window); already focused =
+  nothing (macOS), or the next window with dock.click.cycleWindows. Quit = close-window on each window
+  (niri has no app quit). No minimize (niri has none: no genie).
+- Drag: past drag.threshold an icon follows the pointer, a hole opens where it would land (unmagnified
+  geometry: stable), the others glide (drag.glide spring, only during drags / drops: during magnification
+  they must follow the pointer at once). A running app dropped among the kept ones is kept. A kept one
+  dragged drag.removeDistance above the glass shows "Remove"; let go: unpinned (a running one stays, in
+  the running part; one not running poofs: grows to poofScale and fades).
+- Hiding: dock.hideInFullscreen (Sys.Niri.fullscreen, which now also runs for the dock) or dock.autohide;
+  slides down at full opacity (like the bar slides up); dock.reveal.edge px at the bottom bring it back
+  after showDelay. autohide reserves nothing (exclusiveZone 0), like macOS.
+- Its window is separate from topBar (bottom anchored, its own blur regions: Frost / Glass are topBar's
+  coordinates, so the dock doesn't use Frost). A press on the dock closes the bar's dropdowns
+  (Activity.closeAll); a dropdown opening closes the dock's menu. Both are Overlay: the dock window
+  (mapped later) is above topBar's click-outside catcher.
+- Tested in a scratch copy (Sys.Dock's actions stubbed: scratch-copy.py) driving dock.px / mag,
+  Sys.Dock._launching, openMenu, startDrag / moveDrag and Sys.Niri.fullscreen with frame grabs of `dock`.
+  Real hover, drags and drops need a real pointer.
+
+### The glass, per surface (2026-12-02)
+The user: each surface matches macOS's own version of it ("quicksettings is compared with quicksettings
+and the panels with their respective panels"), not the dock. Measured on Apple's support images
+(support.apple.com/guide/mac-help, macOS 27: Control Center, Spotlight; en-us/101613, Tahoe: the battery
+menu), light mode, over plain wallpaper:
+- Menus (the dropdowns, the dock's menu, notification cards and chips: panel.blur.opacity, glass.rim): a
+  white veil of ~0.73 in light mode -> ours 0.72 of the dark glass (it was 0.62). The edge is the same all
+  round: a thin light line inside, a thin dark line just outside (glass.rim top / side / bottom 0.2,
+  outer 0.3); the light top / bottom + dark sides it had came from Tahoe's Spotlight and read wrong on
+  menus. The Spotlight card (search) shares it: its measured bottom line is the same light line.
+- Control Center (quickSettings.cc.opacity, quickSettings.cc.rim): much clearer than the menus: its pieces
+  dim the wallpaper by ~0.1 in light mode -> ours 0.4 (dark mode needs more for white text; no dark
+  reference found). Edge: a bright top line (~0.33 over 1 pt) with a glow under it fading over ~4 pt
+  (rim.glow 0.15), a softer bottom line (0.3), faint light sides (0.12) and a faint dark outer line (0.2).
+- GlassRim draws all of these from a `look` (glass.rim, quickSettings.cc.rim, dock.rim): inner ring with
+  top / side / bottom, outer ring (outer, outerColor), top glow (glow, glowReach).
+- niri's blur is global: every frosted surface gets the same. Since 2026-12-02 (the user: "a blur more
+  similar to liquid glass or the old tinted glass"): passes 3, offset 2.5 (~20 px across, between the
+  2 / 2 asked for on 2026-11-25 as "more see through" and niri's 3 / 3, "too blurry"), saturation 1.2.
+
+### The blur must never stick or go missing (2026-12-02)
+The user: "I spam swap panels then close with the icon it just doesn't get removed ... sometimes it's drawn
+way too late or never ... the blur has to be strict". Found: `qs ipc call glass dump` showed the shell
+sending nothing (`sent: []`) while a blur stayed on screen. A blur region is window state niri applies
+with the window's next commit; Quickshell sends it from the main thread, frames are committed from the
+render thread (WAYLAND_DEBUG: set_blur_region on the Default Queue, commits on the mesa egl surface
+queue). A change made after an animation's last frame waited for a commit that never came: removed blur
+stayed, added blur came late or never. Fixes:
+- widgets/BlurKick: after every change (Glass.rects for topBar, Dock.blurSignature for the dock window)
+  it redraws one invisible pixel in a screen corner for panel.blur.commitFrames frames, and once more
+  panel.blur.commitLate ms later. Checked with WAYLAND_DEBUG on a copy switching dropdowns every 70 ms
+  then closing: 69 region changes, every one followed by a commit (15 after the last).
+- The card's blur waited for it to be whole (panel.appear.blurAbove, quickSettings' pop.blurAbove: "drawn
+  way too late"); Frost now follows a Scale (scaleBy / scaleOrigin, radius too), so the dropdown card,
+  Control Center's pieces and the dock's menu are blurred from the start of their pop.
+- Kept: the 1 px region in the notch (an empty region reaches niri as "no blur", which it handled worse).
+- bar.search.show is off by default (the user: for the Settings app to offer).
 
 ### Notifications
 - From the island (2026-11-30, notifications.position "center", the user: "make the notification pop from
@@ -959,7 +1172,8 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   clock (Dropdown). PopIn measures the point a frame after it starts and again on every step: the center
   is placed under the calendar's card only once that card appears (measured at once: 1800 px, 200 ms
   delays). Rows made while the center is still appearing pop too; their blur waits until they're whole
-  (NotificationCard.blurBlocked, Chip.popValue). CcModule has its own copy of the same pop.
+  (NotificationCard.blurBlocked, Chip.popValue). CcModule uses the same PopIn (it had its own copy
+  until 2026-12-02; PopIn.sourceIn takes its point in the parent's coordinates).
 - The center lives under the clock (2026-11-23): Activity.center = the calendar dropdown being open;
   NotificationStack hangs the center under the calendar's card (`under`, its width, right-aligned), the
   banners still drop in under the notch. A dot after the clock while some are new (bar.clock.unseenDot).
@@ -989,7 +1203,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   BEFORE a new one is added. Charged to the new card too, it was hours after a quiet spell, so every
   notification expired the moment it came and went straight to the center (2026-11-23; tests never saw it:
   a test shell is always freshly started; to test, set Inbox._tickedAt an hour back).
-- The shell is the notification server (Sys.NotificationServer -> notified -> Inbox). Each notification
+- The shell is the notification server (Sys.Notifications' NotificationServer -> notified -> Inbox). Each notification
   becomes a plain row in Inbox.model (newest first) and, unless Focus is on (critical ones still drop in,
   dndAllowsCritical) or it's low urgency (showLowUrgency), a banner: it drops in from above the screen's
   edge (ListView add transition from `above`) and settles under the notch; the others spring down
@@ -1003,16 +1217,16 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   (not a file) is dropped when saved. Live notification objects are kept by uid while the app has them
   (actions, the window that sent it); after a restart, a click brings up the app by its name / entry.
   An app closing its notification (CloseRequested) removes it; one updating it updates the card.
-- Screenshots (niri's "Screenshot captured", screenshot.summaries): Sys.findScreenshot finds the file;
+- Screenshots (niri's "Screenshot captured", screenshot.summaries): Sys.Shelf.findScreenshot finds the file;
   the latest screenshot card still in the history gets it on top of its pile (the card comes back on top,
   banner again), else a new card. The user: "bring up the latest unclosed screenshot notification and add
   the current image to it in a pile". Clicking it opens the screenshots picker. niri's own notification is
   closed at once (the card holds the file).
-- Clicking a notification (2026-11-17, "bring you to the page who issued them"): Sys.openNotification:
+- Clicking a notification (2026-11-17, "bring you to the page who issued them"): Sys.Notifications.openNotification:
   its default action if any; a system sender without one (notifications.open.systemApps: normalized app
   name -> Settings page) opens the Settings app there; else the sender's window comes to the front (niri
   windows JSON + focus-window): the window of the sender's process or one of its parents (sender-pid hint,
-  /proc chain read synchronously at arrival in Sys._noteSender, since notify-send is gone by the click:
+  /proc chain read synchronously at arrival in Sys.Notifications._noteSender, since notify-send is gone by the click:
   Claude Code's notify-send -> bash -> claude -> zed = Zed's window), else a window whose app id matches
   the desktop entry / app name / entry's StartupWMClass (most recently focused); no window and no default
   action: the app is started (DesktopEntry.execute, exact desktop id or name only). Tested 2026-11-17 in a
@@ -1023,6 +1237,16 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
 - Screen corners: niri only rounds windows (`geometry-corner-radius`), so the shell paints the screen's corners
   (`ScreenCorners.qml`, Overlay layer, empty input mask, reserves no space), smoothed like the notch's
   (screenCorners.smoothing; the corner maths, Config.cornerParams / cornerSvg, is shared with Island).
+  Matched to a Mac (2026-12-01): niri's geometry-corner-radius 26 (macOS Tahoe's windows with a
+  toolbar; Apple publishes no number, it's the commonly cited one). Then the user's rule: "if the window
+  has a certain radius, add the padding to it to get the screen radius": screenCorners.radius = window
+  radius + niri's layout gaps, concentric. Then "less radius, like half" (13), then "a little larger, like
+  1.25 times": windows 16, screen 16 + 12 = 28. Since the review the same day the rule is live, not
+  copied by hand: Sys.Niri.screenCornerRadius reads geometry-corner-radius (a window-rule without match) and
+  `gaps` (layout) from screenCorners.niriFiles (config.kdl, then settings.kdl: the Settings app's,
+  included last, so it wins), watched; screenCorners.matchWindows off or nothing found =
+  screenCorners.radius. Sys.Niri.screenCorner = the shape (it was Config.screenCorner). Smoothing 0.6 keeps
+  it concentric within 0.3 px (the gap's narrowest point 11.7 instead of 12, computed), so it stays.
 - Drawn as an SVG path (`Island.shapePath`) in a `Shape` with the CurveRenderer: Figma-style corner smoothing
   (`island.cornerSmoothing`); smoothing gives way when space is short, so the resting pill keeps half circles.
   Smoothing 0 (and not attached) = a plain `Rectangle` instead (`Island.plain`): measured 14.8 % vs 18.6 % of
@@ -1148,19 +1372,19 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   block): window-open = `island.expand`, window-close = `island.shrink`, with stiffness = (2π / response)²,
   damping-ratio = dampingFraction. When either spring changes, update niri too (and run `niri validate`).
   The camera/travel animations stay on niri's defaults (the user tried island-style springs there).
-- Battery color priority: charging (green) > power saver (yellow) > low battery (red) > performance (red) >
-  balanced (white). Computed once in `Sys.battery.color` (the alerts and the bar's battery, unless bar.battery.colored is off).
+- Battery color priority: charging (green) > battery saver (yellow) > low battery (red) > normal (white,
+  colors.balanced; performance has no color since it became automatic, 2026-12-01). Computed once in `Sys.Power.battery.color` (the alerts and the bar's battery, unless bar.battery.colored is off).
 - Each file starts with a short comment saying what it is. Keep it accurate when you change the file.
 
 ### System settings (2026-11-16)
 - The planned desktop settings app writes the system's settings (gsettings, logind...), never the island's
   config for shared values: the island follows the system. Today: the accent (gsettings accent-color, a
   name, mapped to a color by colors.systemAccents; Config.colors.accent returns it while
-  colors.followSystemAccent) and the 12 / 24-hour clock (clock-format -> Sys.hour24, used by every clock;
+  colors.followSystemAccent) and the 12 / 24-hour clock (clock-format -> Sys.Clock.hour24, used by every clock;
   time.followSystemClock; the bar's clock has bar.clock.timeFormat and timeFormat12h); not the color
   scheme (one glass look since 2026-11-25; check-config lists colors.scheme / colors.light.* as RETIRED). One `gsettings
   monitor` stream + a read at start, nothing polls. Focus (do not disturb) is GNOME's
-  org.gnome.desktop.notifications show-banners (false = Focus on): Sys.systemFocus / setSystemFocus. Fedora's default clock-format is 12h (locale default,
+  org.gnome.desktop.notifications show-banners (false = Focus on): Sys.Desktop.systemFocus / setSystemFocus. Fedora's default clock-format is 12h (locale default,
   not user-set): set to 24h on 2026-11-16 to keep the user's island. Test with an isolated dconf db
   (DCONF_PROFILE=<file containing `user-db:test`> for both qs and gsettings; delete ~/.config/dconf/test
   afterwards), never the user's.
@@ -1171,7 +1395,7 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   (desktop clicks are silent; a skip sound would play over the music). Defaults: notification, low battery,
   charging on; headphones, Wi-Fi connected off. Quiet during Focus except low battery; one sound per
   sounds.minGap (a burst of notifications = one sound); nothing while the output is muted.
-- Played by Sys.playSound(file): `pw-play --volume sounds.volume` (detached, one short process per sound).
+- Played by Sys.Audio.playSound(file): `pw-play --volume sounds.volume` (detached, one short process per sound).
 - The sounds are our own (tools/make-sounds.py, no license questions). Retuned after studying bencho.dev
   (the user's reference for good UI sound; it synthesizes its sounds live with Web Audio, credits no source,
   free ones MIT / the rest a Pro licence, so nothing copied): pure sines, a faint octave "sparkle" on
@@ -1189,13 +1413,13 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   `PrepareForShutdown (true,)`. That catches every shutdown that goes through logind (launcher, systemctl,
   power button). Activity then clears the queue and closes whatever is open and refuses any other activity; GoodbyeMode
   writes "bye bye" (iOS "hello"-style: one round stroke revealed with ShapePath `trim.end`), holds, and calls
-  `Sys.releaseShutdown()`. logind waits at most InhibitDelayMaxSec (5 s default): delay + duration + hold
+  `Sys.Session.releaseShutdown()`. logind waits at most InhibitDelayMaxSec (5 s default): delay + duration + hold
   must stay under it; `goodbye.maxWait` releases anyway. `PrepareForShutdown (false,)` (cancelled) gives the
   island back and takes the lock again.
 - The handwriting (assets/handwriting/byebye.svg) was drawn for this after Apple's "hello" (the user's
   reference): thin monoline (stroke ~1/6 of the x-height, goodbye.strokeWidth 3.5 at size 64), ~11° slant,
   round wide bowls, tall narrow ascender loops, short descenders, long low lead-ins; one stroke per word
-  (a joined "byebye" read as one word). The first version (upright, fat stroke, 2.2 s) felt slow and heavy. Tested only in a scratch copy (`Sys._shutdownAnnounced(true)`, lock
+  (a joined "byebye" read as one word). The first version (upright, fat stroke, 2.2 s) felt slow and heavy. Tested only in a scratch copy (`Sys.Session._shutdownAnnounced(true)`, lock
   command swapped for `cat`); never trigger a real shutdown to test.
 
 ## Release (2026-11-17)
@@ -1213,7 +1437,8 @@ docs/hero.png, panels.png and shelf.png (the README's pictures) are made here si
 per scene), made-up notifications and shelf photos, no tray, "Files"; each scene set up only after the
 previous grab is saved; composed over a generated wallpaper). The frosted surfaces are composed over the wallpaper blurred under Glass.rects (a grab can't see niri's
 blur). Look at every picture for anything
-private before it's committed. Remake them when the look changes. (The Settings app's own
+private before it's committed. (2026-12-02: its search staging read the old `input` id, gone since SearchMode's
+split: now `content.input`; the notifications tile is cropped from the middle, where they come from.) Remake them when the look changes. (The Settings app's own
 tools/capture-island.py still stages the island-only version for its showcase: not ours.)
 
 ## Reviews (the user's way, 2026-11-17)
@@ -1267,7 +1492,7 @@ work that augments the grade (checks, tests, CLAUDE.md, notify as usual).
   animated property imperatively (see `Island._w/_h`), instead of binding both.
 - `Screen.devicePixelRatio` reports 2 on the 1.25 laptop output; the real ratio is
   `Window.window.devicePixelRatio` (1.25). Battery snaps its body to device pixels with it (Icon `fixedScale`,
-  body bounds from `Config.glyph(...).parts`). Never draw a dim copy of an icon under a bright one: the two
+  body bounds from `Svg.icon(...).parts`). Never draw a dim copy of an icon under a bright one: the two
   antialiased edges stack into a dark fringe; clip each part of a single copy instead.
 - Selecting on plain hover is wrong whenever rows change under a still pointer (typing, scan updates): select
   only when the pointer's scene position actually moved (see the HoverHandlers in SearchMode / widgets/PanelList).

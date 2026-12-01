@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a Figma-style export: shapes, a style attribute, a group transform -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48">
+  <defs><clipPath id="c"><rect width="48" height="48"/></clipPath></defs>
+  <rect x="4" y="4" width="18" height="12" rx="3" style="fill:#333"/>
+  <ellipse cx="34" cy="10" rx="9" ry="5"/>
+  <polygon points="4,44 14,26 24,44"/>
+  <polyline points="28,44 34,30 40,44" fill="none" stroke="#000" stroke-width="3"/>
+  <g transform="translate(36 34) rotate(30)"><rect x="-5" y="-3" width="10" height="6" rx="2"/></g>
+</svg>

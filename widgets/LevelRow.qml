@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 
 // A volume or brightness row: the icon at the left (Speaker, which mutes on click, or the sun that turns
 // with the level), the level bar (LevelSlider: drag, scroll, bump at the ends), the value at the right
@@ -27,8 +28,8 @@ Item {
 
     readonly property bool isVolume: kind === "volume"
     readonly property var cfg: isVolume ? Config.volume : Config.brightness
-    readonly property real level: isVolume ? Sys.audio.volume : Sys.brightness.level
-    readonly property bool muted: isVolume && Sys.audio.muted
+    readonly property real level: isVolume ? Sys.Audio.audio.volume : Sys.Brightness.brightness.level
+    readonly property bool muted: isVolume && Sys.Audio.audio.muted
     readonly property real maximum: isVolume ? Config.volume.max : 1
 
     implicitHeight: Math.max(iconSize, Config.slider.height)
@@ -80,7 +81,7 @@ Item {
         TapHandler {
             enabled: row.isVolume
             onTapped: {
-                Sys.toggleMute();
+                Sys.Audio.toggleMute();
                 Activity.feedback(row.kind);
             }
         }
@@ -104,9 +105,9 @@ Item {
         trackOpacity: row.trackOpacity
         onMoved: v => {
             if (row.isVolume)
-                Sys.setVolume(v);
+                Sys.Audio.setVolume(v);
             else
-                Sys.setBrightness(v);
+                Sys.Brightness.setBrightness(v);
             Activity.feedback(row.kind);
         }
     }

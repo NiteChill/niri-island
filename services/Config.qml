@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "system" as Sys
 
 // Single source of every tweakable value.
 //
@@ -89,124 +90,10 @@ Singleton {
     readonly property var goodbye: data.goodbye
     readonly property var sounds: data.sounds
     readonly property var screenCorners: data.screenCorners
+    readonly property var dock: data.dock
+    readonly property var appIcons: data.appIcons
 
     // ---- helpers for components ----
-
-    // icon file name from the config -> url usable as an image source
-    function icon(name) {
-        return Qt.resolvedUrl("../assets/icons/" + name);
-    }
-
-    // icon file name -> its vector outline for widgets/Icon.qml: { path (SVG path data), x, y, w, h (viewBox),
-    // evenOdd, parts (bounds of each subpath, see _parts) }. Each file is read once and cached. Only <path>
-    // elements are read, without transforms (tools/check-config.py enforces it).
-    property var _glyphs: ({})
-    function glyph(name) {
-        return _svg("icons", name);
-    }
-    // a handwriting from assets/handwriting (one or more stroked paths, e.g. goodbye's "bye bye"), read
-    // the same way: { path, x, y, w, h (viewBox), ... }. Drawn as a stroke, not filled.
-    function handwriting(name) {
-        return _svg("handwriting", name);
-    }
-    function _svg(folder, name) {
-        if (!name)
-            return null;
-        const key = folder + "/" + name;
-        if (key in _glyphs)
-            return _glyphs[key];
-        // a full path ("/…/mouse-fill.svg") reads that file: icons another app provides, like the
-        // Settings app's page icons in the launcher
-        const file = svgFile.createObject(root, {
-            "path": name.startsWith("/") ? "file://" + name : Qt.resolvedUrl("../assets/" + key)
-        });
-        const svg = file.text() || "";
-        file.destroy();
-        const head = (svg.match(/<svg\b[^>]*>/) || [""])[0];
-        const box = ((head.match(/\sviewBox="([^"]*)"/) || [])[1] || "").trim().split(/[\s,]+/).map(Number);
-        const paths = [];
-        const re = /<path\b[^>]*?\sd="([^"]*)"/g;
-        let m;
-        // a path's first moveto is absolute even when written "m": keep it so once they're joined. The pairs
-        // right after an "m" are relative line-tos, so they get an explicit "l" (as a plain "M" they'd turn
-        // absolute: chevron-left.svg drew a slash)
-        const num = "[-+]?(?:\\d+\\.?\\d*|\\.\\d+)(?:e[-+]?\\d+)?";
-        const lead = new RegExp("^m\\s*(" + num + ")[\\s,]*(" + num + ")(?=[\\s,]*[-+.\\d])", "i");
-        while ((m = re.exec(svg)))
-            paths.push(m[1].trim().replace(lead, (all, x, y) => all[0] === "m" ? "M" + x + " " + y + " l" : all).replace(/^m/, "M"));
-        let g = null;
-        if (box.length === 4 && box.every(n => !isNaN(n)) && paths.length)
-            g = {
-                "path": paths.join(" "),
-                "x": box[0],
-                "y": box[1],
-                "w": box[2],
-                "h": box[3],
-                "evenOdd": /evenodd/.test(svg),
-                "parts": _parts(paths.join(" "))
-            };
-        else
-            console.warn("Config: " + key + " has no viewBox or no <path>");
-        _glyphs[key] = g;
-        return g;
-    }
-    // bounds { x, y, w, h } of each subpath (each moveto) of SVG path data, in viewBox units, from the
-    // points the path goes through (control points ignored: close enough for the flat-sided shapes this
-    // is used for, e.g. Battery finding the battery's body apart from its tip)
-    function _parts(d) {
-        const tokens = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || [];
-        // numbers taken by each command (its end point is always the last two, or the one for h / v)
-        const arity = {
-            "m": 2, "l": 2, "t": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "a": 7, "z": 0
-        };
-        const parts = [];
-        let cmd = "", x = 0, y = 0, sx = 0, sy = 0, box = null, i = 0;
-        const add = (px, py) => {
-            if (!box) {
-                box = { "x0": px, "y0": py, "x1": px, "y1": py };
-                parts.push(box);
-            }
-            box.x0 = Math.min(box.x0, px); box.x1 = Math.max(box.x1, px);
-            box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py);
-        };
-        while (i < tokens.length) {
-            if (/[a-z]/i.test(tokens[i]))
-                cmd = tokens[i++];
-            const c = cmd.toLowerCase(), rel = cmd === c;
-            if (!(c in arity))
-                break;
-            if (c === "z") {
-                x = sx; y = sy;
-                cmd = ""; // a number right after z is malformed: stop there instead of looping on it
-                continue;
-            }
-            const n = tokens.slice(i, i + arity[c]).map(Number);
-            i += arity[c];
-            if (n.length < arity[c] || n.some(isNaN))
-                break;
-            if (c === "h")
-                x = (rel ? x : 0) + n[0];
-            else if (c === "v")
-                y = (rel ? y : 0) + n[0];
-            else {
-                x = (rel ? x : 0) + n[n.length - 2];
-                y = (rel ? y : 0) + n[n.length - 1];
-            }
-            if (c === "m") {
-                box = null;
-                sx = x; sy = y;
-                cmd = rel ? "l" : "L"; // numbers after a moveto are linetos
-            }
-            add(x, y);
-        }
-        return parts.map(b => ({ "x": b.x0, "y": b.y0, "w": b.x1 - b.x0, "h": b.y1 - b.y0 }));
-    }
-    Component {
-        id: svgFile
-        FileView {
-            blockLoading: true
-        }
-    }
 
     // Apple-style spring { response (s), dampingFraction (0-1, <1 bounces) } -> SpringAnimation values.
     // Qt's SpringAnimation steps every 16 ms with  v += spring*diff - damping*v ;  x += v*0.016
@@ -377,9 +264,6 @@ Singleton {
         }
         return 2 * (w - 2 * q.p) + 2 * (h - 2 * q.p) + 4 * (2 * curve + q.r * q.sweep);
     }
-    // the screen corners (ScreenCorners): radius screenCorners.radius, smoothed by screenCorners.smoothing;
-    // .p = how far each one runs along the screen's edges (its window's size)
-    readonly property var screenCorner: cornerParams(screenCorners.radius, screenCorners.smoothing, screenCorners.radius * 2)
 
     // ---- internals ----
 

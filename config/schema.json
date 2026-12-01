@@ -172,16 +172,9 @@
             {
               "key": "colors.balanced",
               "label": "Balanced",
-              "description": "Battery color (idle icon and battery panel) in balanced power mode.",
+              "description": "Battery color (idle icon and battery panel) when nothing else colors it (not charging, saving or low).",
               "type": "color",
               "default": "#f2f2f2"
-            },
-            {
-              "key": "colors.performance",
-              "label": "Performance",
-              "description": "Battery color (idle icon and battery panel) in performance mode.",
-              "type": "color",
-              "default": "#F97678"
             },
             {
               "key": "colors.danger",
@@ -346,6 +339,17 @@
               "default": 14
             },
             {
+              "key": "corners.dock",
+              "label": "Dock",
+              "description": "Corner of the dock's glass, a continuous corner like the notch's. Measured on macOS 27: a quarter of its height (20 on Apple's 86-tall Dock; 16 on ours, scaled to the screen).",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 16
+            },
+            {
               "key": "corners.tile",
               "label": "Tiles",
               "description": "Pictures, icons' tiles, the shelf's cards.",
@@ -454,13 +458,31 @@
             {
               "key": "screenCorners.radius",
               "label": "Corner size",
-              "description": "How rounded the screen corners are. Bigger values cut off more of the corners.",
+              "description": "How rounded the screen corners are. Bigger values cut off more of the corners. Used as it is when \"Match the windows\" is off or niri's settings can't be read.",
               "type": "integer",
               "min": 1,
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 30
+              "default": 28
+            },
+            {
+              "key": "screenCorners.matchWindows",
+              "label": "Match the windows",
+              "description": "Works out the screen corners from niri's windows: their corner radius plus the gap around them, so a window's corner and the screen's curve around the same centre (16 + 12 = 28). Follows niri's settings when they change. Off = Corner size above.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "screenCorners.niriFiles",
+              "label": "niri settings files",
+              "description": "niri's settings files read for the windows' corner radius (geometry-corner-radius in a window-rule without match) and the gap (gaps in layout), in the order niri reads them: a later file wins. ~ = your home folder.",
+              "type": "stringList",
+              "default": [
+                "~/.config/niri/config.kdl",
+                "~/.config/niri/settings.kdl"
+              ],
+              "advanced": true
             },
             {
               "key": "screenCorners.smoothing",
@@ -505,13 +527,13 @@
             {
               "key": "glass.rim.top",
               "label": "Top edge brightness",
-              "description": "How bright the glass's top edge is (measured on Apple's Spotlight card: a clear light line).",
+              "description": "How bright the edge's light line is along the top of the menus, the notification cards and the launcher. macOS's menus (measured on Apple's battery menu): a thin light line the same all round, and a thin dark line just outside it.",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.01,
               "unit": "×",
-              "default": 0.22
+              "default": 0.2
             },
             {
               "key": "glass.rim.bottom",
@@ -522,14 +544,14 @@
               "max": 1,
               "step": 0.01,
               "unit": "×",
-              "default": 0.16
+              "default": 0.2
             },
             {
               "key": "glass.rim.sideColor",
               "label": "Side edge color",
               "description": "The color of the glass's sides: Apple's are a faint dark hairline.",
               "type": "color",
-              "default": "#000000"
+              "default": "#ffffff"
             },
             {
               "key": "glass.rim.side",
@@ -540,7 +562,7 @@
               "max": 1,
               "step": 0.01,
               "unit": "×",
-              "default": 0.22
+              "default": 0.2
             },
             {
               "key": "glass.rim.edgeReach",
@@ -553,6 +575,45 @@
               "unit": "×",
               "default": 0.25,
               "advanced": true
+            },
+            {
+              "key": "glass.rim.outerColor",
+              "label": "Outer line color",
+              "description": "The thin line just outside the edge of the menus and cards.",
+              "type": "color",
+              "default": "#000000"
+            },
+            {
+              "key": "glass.rim.outer",
+              "label": "Outer line strength",
+              "description": "How dark the thin line just outside the edge is (macOS's menus have one). 0 = none.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.3
+            },
+            {
+              "key": "glass.rim.glow",
+              "label": "Top glow",
+              "description": "A soft light just under the top edge, fading downwards. 0 = none (macOS's menus have none).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.0
+            },
+            {
+              "key": "glass.rim.glowReach",
+              "label": "Top glow reach",
+              "description": "How far down the top glow fades out.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 4
             }
           ]
         }
@@ -1075,9 +1136,9 @@
             {
               "key": "bar.clock.dateFormat",
               "label": "Date format",
-              "description": "How the date before the time is written (empty = no date). ddd = short weekday, d = day, MMM = short month.",
+              "description": "The date before the time (Qt date format; \"\" = the time only). macOS writes \"Wed Apr 1\".",
               "type": "dateFormat",
-              "default": ""
+              "default": "ddd MMM d"
             },
             {
               "key": "bar.clock.timeFormat",
@@ -1089,9 +1150,9 @@
             {
               "key": "bar.clock.timeFormat12h",
               "label": "Time format (12 h)",
-              "description": "How the time is written on a 12-hour clock. h = hours (1-12), mm = minutes, AP = AM / PM (left out by default, like on a phone). Which of the two formats shows is set in the time panel's \"24-hour clock\" settings.",
+              "description": "The time on a 12-hour clock (Qt format). macOS: \"9:41 AM\".",
               "type": "dateFormat",
-              "default": "h:mm"
+              "default": "h:mm AP"
             },
             {
               "key": "bar.clock.spacing",
@@ -1155,7 +1216,7 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 15
+              "default": 16
             },
             {
               "key": "bar.wifi.icons",
@@ -1165,9 +1226,9 @@
               "length": 3,
               "advanced": true,
               "default": [
-                "wifi1.svg",
-                "wifi2.svg",
-                "wifi3.svg"
+                "wifi-android-1.svg",
+                "wifi-android-2.svg",
+                "wifi-android-3.svg"
               ]
             },
             {
@@ -1182,7 +1243,33 @@
               "label": "Wi-Fi off icon",
               "description": "The icon while Wi-Fi is off.",
               "type": "icon",
-              "default": "wifi-off.svg"
+              "default": "wifi-android-off.svg"
+            },
+            {
+              "key": "bar.focus.show",
+              "label": "Focus icon",
+              "description": "A moon in the bar while Focus (do not disturb) is on, like macOS; a click opens quick settings.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "bar.focus.icon",
+              "label": "Focus icon file",
+              "description": "The Focus icon.",
+              "type": "icon",
+              "advanced": true,
+              "default": "bedtime.svg"
+            },
+            {
+              "key": "bar.focus.size",
+              "label": "Focus icon size",
+              "description": "How big the Focus icon is.",
+              "type": "integer",
+              "min": 8,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 14
             },
             {
               "key": "bar.battery.show",
@@ -1201,7 +1288,7 @@
             {
               "key": "bar.battery.colored",
               "label": "Battery in color",
-              "description": "Draw the bar's battery (and its percentage) in the same color as the battery alerts: green while charging, yellow in power saver, red when low or in performance mode, white otherwise. Off: always white, like the other icons.",
+              "description": "Draw the bar's battery (and its percentage) in the same color as the battery alerts: green while charging, yellow in power saver, red when low, white otherwise. Off: always white, like the other icons.",
               "type": "boolean",
               "default": true
             },
@@ -1226,14 +1313,14 @@
             {
               "key": "bar.quickSettings.icon",
               "label": "Quick settings icon",
-              "description": "The quick settings icon.",
+              "description": "The quick settings icon: two switches, like macOS's Control Center.",
               "type": "icon",
-              "default": "control-center.svg"
+              "default": "switches.svg"
             },
             {
               "key": "bar.quickSettings.size",
               "label": "Quick settings icon size",
-              "description": "The quick settings icon's size.",
+              "description": "How big the quick settings icon is (macOS's Control Center glyph is a little taller than the Wi-Fi one).",
               "type": "integer",
               "min": 8,
               "max": 40,
@@ -1242,9 +1329,35 @@
               "default": 13
             },
             {
+              "key": "bar.search.show",
+              "label": "Search icon",
+              "description": "A search icon between quick settings and the clock, where macOS 27 has Siri: a click opens the launcher in the notch. Off by default (for the Settings app to offer).",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "bar.search.icon",
+              "label": "Search icon file",
+              "description": "The search icon.",
+              "type": "icon",
+              "advanced": true,
+              "default": "search.svg"
+            },
+            {
+              "key": "bar.search.size",
+              "label": "Search icon size",
+              "description": "How big the search icon is (macOS's Siri glyph is a 12 pt circle).",
+              "type": "integer",
+              "min": 8,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 16
+            },
+            {
               "key": "bar.battery.size",
               "label": "Battery icon size",
-              "description": "How wide the bar's battery is (Material's battery_android_full: a 22 x 11.6 body and nub, like Apple's 22 pt battery).",
+              "description": "How wide the battery icon is. macOS 27's menu bar (measured on Apple's touchscreen MacBook Pro renders, 1 pt = 2 px): 22 (a 20 x 10.5 body, its nub half a point off its end).",
               "type": "integer",
               "min": 8,
               "max": 48,
@@ -1290,7 +1403,7 @@
               "max": 20,
               "step": 0.5,
               "unit": "px",
-              "default": 11.6
+              "default": 11.2
             },
             {
               "key": "bar.battery.badge.saver",
@@ -1315,7 +1428,7 @@
               "max": 20,
               "step": 0.5,
               "unit": "px",
-              "default": 7.8
+              "default": 7.5
             },
             {
               "key": "bar.battery.badge.chargingOffset",
@@ -1420,7 +1533,7 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 16
+              "default": 18
             },
             {
               "key": "tray.monochrome",
@@ -1496,6 +1609,1226 @@
               "unit": "px",
               "default": 3,
               "advanced": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dock",
+      "title": "Dock",
+      "icon": "view-column",
+      "description": "The row of apps along the bottom of the screen, like the macOS Dock: the apps you keep, the ones running, the Trash; magnification, bounces, names, menus.",
+      "groups": [
+        {
+          "id": "layout",
+          "title": "Layout",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.enabled",
+              "label": "Show the dock",
+              "description": "The row of apps along the bottom of the screen, like the macOS Dock.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "dock.iconSize",
+              "label": "Icon size",
+              "description": "How big each icon's square is when nothing is magnified (macOS: the Dock's Size slider; its default is 64 on Apple's big screens, 52 here fits a 14-inch screen). The icon itself is Apple's template: about 80 % of the square, the rest is room for its shadow.",
+              "type": "integer",
+              "min": 16,
+              "max": 160,
+              "step": 1,
+              "unit": "px",
+              "default": 52
+            },
+            {
+              "key": "dock.gap",
+              "label": "Space between icons",
+              "description": "Space between two icons' squares (about 4 on macOS).",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 3
+            },
+            {
+              "key": "dock.padding",
+              "label": "Padding above and below",
+              "description": "Space between the icons' squares and the glass's top and bottom edges (11 on macOS: the glass is 86 tall with 64 icons).",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 9
+            },
+            {
+              "key": "dock.sidePadding",
+              "label": "Padding at the ends",
+              "description": "Space between the first and last icons' squares and the glass's ends (8 on macOS).",
+              "type": "number",
+              "min": 0.0,
+              "max": 40.0,
+              "step": 0.5,
+              "unit": "px",
+              "default": 6.5
+            },
+            {
+              "key": "dock.margin",
+              "label": "Distance from the bottom",
+              "description": "How far the glass floats above the screen's bottom edge.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 3
+            },
+            {
+              "key": "dock.apps",
+              "label": "Apps kept in the dock",
+              "description": "The apps the dock starts with, by their desktop file's name (without .desktop). Ones that aren't installed are skipped. Once you add, remove or move an app (drag it, or its menu), your own list is kept instead.",
+              "type": "stringList",
+              "default": [
+                "org.gnome.Nautilus",
+                "app.zen_browser.zen",
+                "org.mozilla.firefox",
+                "firefox",
+                "com.mitchellh.ghostty",
+                "org.gnome.Ptyxis",
+                "dev.zed.Zed",
+                "org.gnome.Calculator",
+                "settings-app",
+                "org.gnome.Settings"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hiding",
+          "title": "Hiding",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.hideInFullscreen",
+              "label": "Hide in fullscreen",
+              "description": "A fullscreen window (a video, a game) slides the dock down off the screen. Resting the pointer on the bottom edge brings it back.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "dock.autohide",
+              "label": "Hide automatically",
+              "description": "Keep the dock hidden until the pointer rests on the screen's bottom edge (macOS's \"Automatically hide and show the Dock\"). Windows then use the whole height.",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "dock.hideDuration",
+              "label": "Hiding speed",
+              "description": "How long the dock takes to slide down off the screen or back up.",
+              "type": "integer",
+              "min": 0,
+              "max": 1000,
+              "step": 10,
+              "unit": "ms",
+              "default": 320
+            },
+            {
+              "key": "dock.reveal.edge",
+              "label": "Show from the bottom edge",
+              "description": "While the dock is hidden, resting the pointer on this many pixels at the very bottom of the screen brings it back. Clicks there no longer reach the window under it. 0 = it stays hidden.",
+              "type": "integer",
+              "min": 0,
+              "max": 20,
+              "step": 1,
+              "unit": "px",
+              "default": 4
+            },
+            {
+              "key": "dock.reveal.showDelay",
+              "label": "Show after",
+              "description": "How long the pointer rests on the bottom edge before the dock comes back (so passing by doesn't bring it).",
+              "type": "integer",
+              "min": 0,
+              "max": 2000,
+              "step": 10,
+              "unit": "ms",
+              "default": 150
+            },
+            {
+              "key": "dock.reveal.hideDelay",
+              "label": "Hide after",
+              "description": "Once the pointer has left the dock (and its menu is closed), how long before it slides away again.",
+              "type": "integer",
+              "min": 0,
+              "max": 5000,
+              "step": 50,
+              "unit": "ms",
+              "default": 600
+            }
+          ]
+        },
+        {
+          "id": "look",
+          "title": "Look",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.glass.opacity",
+              "label": "Glass tint",
+              "description": "How tinted the glass is: 0 = clear, only the blur behind it; 1 = solid. macOS 27's Dock is clear (measured: the wallpaper reads as bright through it as beside it).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.03
+            },
+            {
+              "key": "dock.glass.shadowBlur",
+              "label": "Shadow softness",
+              "description": "How far the soft shadow under the glass spreads.",
+              "type": "integer",
+              "min": 0,
+              "max": 80,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 24
+            },
+            {
+              "key": "dock.glass.shadowOpacity",
+              "label": "Shadow strength",
+              "description": "How dark a shadow under the glass is. 0 = none (macOS 27's Dock has none).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.0
+            },
+            {
+              "key": "dock.reflection.enabled",
+              "label": "Reflections",
+              "description": "The icons mirrored faintly in the glass under them, fading downwards (like the Dock before 2014). Off by default: macOS 27's Dock has none, its glass only catches the light on its edge (Glass edge).",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "dock.reflection.opacity",
+              "label": "Reflection strength",
+              "description": "How visible the icons' reflections are.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.3
+            },
+            {
+              "key": "dock.reflection.gap",
+              "label": "Reflection gap",
+              "description": "Space between an icon's bottom edge and the top of its reflection.",
+              "type": "integer",
+              "min": 0,
+              "max": 20,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 0
+            },
+            {
+              "key": "dock.indicator.size",
+              "label": "Running dot size",
+              "description": "The dot under an app that's running (macOS 27: about 3.5).",
+              "type": "number",
+              "min": 0.0,
+              "max": 12.0,
+              "step": 0.5,
+              "unit": "px",
+              "default": 3.0
+            },
+            {
+              "key": "dock.indicator.bottom",
+              "label": "Running dot position",
+              "description": "How far the running dot's middle is above the glass's bottom edge (macOS 27: about 6).",
+              "type": "number",
+              "min": 0.0,
+              "max": 20.0,
+              "step": 0.5,
+              "unit": "px",
+              "default": 5.0
+            },
+            {
+              "key": "dock.indicator.color",
+              "label": "Running dot color",
+              "description": "The running dot's color.",
+              "type": "color",
+              "default": "#f2f2f2"
+            },
+            {
+              "key": "dock.indicator.opacity",
+              "label": "Running dot strength",
+              "description": "How visible the running dot is.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.75
+            },
+            {
+              "key": "dock.indicator.fade",
+              "label": "Running dot fade",
+              "description": "How long the dot takes to appear when an app starts or disappear when it quits.",
+              "type": "integer",
+              "min": 0,
+              "max": 1000,
+              "step": 10,
+              "unit": "ms",
+              "advanced": true,
+              "default": 200
+            },
+            {
+              "key": "dock.separator.space",
+              "label": "Separator space",
+              "description": "The room the line before the Trash takes, the line in its middle.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 13
+            },
+            {
+              "key": "dock.separator.width",
+              "label": "Separator width",
+              "description": "How thick the line before the Trash is.",
+              "type": "integer",
+              "min": 0.5,
+              "max": 4,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "dock.separator.height",
+              "label": "Separator height",
+              "description": "How tall the line before the Trash is.",
+              "type": "integer",
+              "min": 0,
+              "max": 128,
+              "step": 1,
+              "unit": "px",
+              "default": 34
+            },
+            {
+              "key": "dock.separator.opacity",
+              "label": "Separator strength",
+              "description": "How visible the line before the Trash is.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.3
+            },
+            {
+              "key": "dock.fallbackIcon",
+              "label": "Icon for apps without one",
+              "description": "Drawn for an app whose icon can't be found.",
+              "type": "icon",
+              "advanced": true,
+              "default": "apps.svg"
+            },
+            {
+              "key": "dock.fallbackScale",
+              "label": "Fallback icon size",
+              "description": "The fallback icon's size, as a share of the icon's place.",
+              "type": "number",
+              "min": 0.1,
+              "max": 1.0,
+              "step": 0.05,
+              "advanced": true,
+              "default": 0.6
+            },
+            {
+              "key": "dock.pressDim",
+              "label": "Pressed darkening",
+              "description": "How much an icon darkens while the mouse button is held on it, like macOS. 0 = not at all.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.3
+            }
+          ]
+        },
+        {
+          "id": "rim",
+          "title": "Glass edge",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.rim.width",
+              "label": "Edge width",
+              "description": "The light line along the glass's edge (Liquid Glass catching the light). 0 = none.",
+              "type": "integer",
+              "min": 0,
+              "max": 4,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "dock.rim.topColor",
+              "label": "Top and bottom color",
+              "description": "The edge's color along the top and bottom.",
+              "type": "color",
+              "default": "#ffffff"
+            },
+            {
+              "key": "dock.rim.top",
+              "label": "Top strength",
+              "description": "How bright the edge is along the top. Measured on Apple's macOS 27 (Golden Gate) iMac renders: about 0.2.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.34
+            },
+            {
+              "key": "dock.rim.bottom",
+              "label": "Bottom strength",
+              "description": "How bright the edge is along the bottom: macOS's is brightest there (about 0.3).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.45
+            },
+            {
+              "key": "dock.rim.sideColor",
+              "label": "Side color",
+              "description": "The edge's color down the ends.",
+              "type": "color",
+              "default": "#ffffff"
+            },
+            {
+              "key": "dock.rim.side",
+              "label": "Side strength",
+              "description": "How bright the edge is down the ends (barely, on macOS).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.04
+            },
+            {
+              "key": "dock.rim.edgeReach",
+              "label": "Fade",
+              "description": "How far from the top and bottom the edge fades to its side strength, as a share of the height.",
+              "type": "number",
+              "min": 0.0,
+              "max": 0.5,
+              "step": 0.01,
+              "advanced": true,
+              "default": 0.25
+            },
+            {
+              "key": "dock.rim.outerColor",
+              "label": "Outer line color",
+              "description": "A thin line just outside the glass's edge.",
+              "type": "color",
+              "default": "#000000"
+            },
+            {
+              "key": "dock.rim.outer",
+              "label": "Outer line strength",
+              "description": "How dark the thin line just outside the edge is. 0 = none (macOS's Dock has none).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.0
+            },
+            {
+              "key": "dock.rim.glow",
+              "label": "Top glow",
+              "description": "A soft light under the top edge. 0 = none (macOS's Dock has none).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.0
+            },
+            {
+              "key": "dock.rim.glowReach",
+              "label": "Top glow reach",
+              "description": "How far down the top glow fades out.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 4
+            }
+          ]
+        },
+        {
+          "id": "magnification",
+          "title": "Magnification",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.magnification.enabled",
+              "label": "Magnification",
+              "description": "The icons near the pointer grow as it moves along the dock, pushing the others apart.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "dock.magnification.size",
+              "label": "Magnified size",
+              "description": "How big the icon right under the pointer grows (macOS: the Magnification slider).",
+              "type": "integer",
+              "min": 16,
+              "max": 256,
+              "step": 1,
+              "unit": "px",
+              "default": 78
+            },
+            {
+              "key": "dock.magnification.reach",
+              "label": "Reach",
+              "description": "How many icons away from the pointer still grow a little: the growth fades smoothly to nothing this far.",
+              "type": "number",
+              "min": 1.0,
+              "max": 8.0,
+              "step": 0.1,
+              "unit": "icons",
+              "default": 3.0
+            },
+            {
+              "key": "dock.magnification.duration",
+              "label": "Grow / settle time",
+              "description": "How long the icons take to grow when the pointer comes onto the dock, and to settle back when it leaves. While the pointer moves along it, they follow at once.",
+              "type": "integer",
+              "min": 0,
+              "max": 1000,
+              "step": 10,
+              "unit": "ms",
+              "default": 160
+            }
+          ]
+        },
+        {
+          "id": "behavior",
+          "title": "Behavior",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.click.cycleWindows",
+              "label": "Click cycles windows",
+              "description": "Clicking the app you're already in brings its next window forward. Off = like macOS: nothing happens.",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "dock.launch.timeout",
+              "label": "Bounce at most",
+              "description": "An app launched from the dock bounces until its first window shows, or this long at most.",
+              "type": "integer",
+              "min": 1000,
+              "max": 60000,
+              "step": 500,
+              "unit": "ms",
+              "advanced": true,
+              "default": 10000
+            },
+            {
+              "key": "dock.quitCommand",
+              "label": "Quit command",
+              "description": "Run for each window of an app when you choose Quit ({id} = the window's niri id): niri closes windows, it has no \"quit the app\".",
+              "type": "command",
+              "advanced": true,
+              "default": [
+                "niri",
+                "msg",
+                "action",
+                "close-window",
+                "--id",
+                "{id}"
+              ]
+            },
+            {
+              "key": "dock.bounce.height",
+              "label": "Launch bounce height",
+              "description": "How high an icon hops while its app launches.",
+              "type": "integer",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "unit": "px",
+              "default": 24
+            },
+            {
+              "key": "dock.bounce.duration",
+              "label": "Launch bounce time",
+              "description": "How long one hop takes (up and down) while an app launches.",
+              "type": "integer",
+              "min": 100,
+              "max": 2000,
+              "step": 10,
+              "unit": "ms",
+              "default": 640
+            },
+            {
+              "key": "dock.bounce.attentionHeight",
+              "label": "Attention bounce height",
+              "description": "How high an icon hops when its app asks for your attention (a window marked urgent).",
+              "type": "integer",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "unit": "px",
+              "default": 36
+            },
+            {
+              "key": "dock.bounce.attentionDuration",
+              "label": "Attention bounce time",
+              "description": "How long one attention hop takes.",
+              "type": "integer",
+              "min": 100,
+              "max": 2000,
+              "step": 10,
+              "unit": "ms",
+              "default": 560
+            },
+            {
+              "key": "dock.bounce.attentionCount",
+              "label": "Attention bounces",
+              "description": "How many times an icon hops when its app asks for your attention.",
+              "type": "integer",
+              "min": 1,
+              "max": 20,
+              "step": 1,
+              "default": 3
+            },
+            {
+              "key": "dock.appear.duration",
+              "label": "Icons coming and going",
+              "description": "How long an icon takes to grow into the dock when an app starts, or shrink out when it quits.",
+              "type": "integer",
+              "min": 0,
+              "max": 1000,
+              "step": 10,
+              "unit": "ms",
+              "default": 280
+            },
+            {
+              "key": "dock.drag.threshold",
+              "label": "Drag after",
+              "description": "How far the pointer moves with the button held before an icon is picked up.",
+              "type": "integer",
+              "min": 1,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 6
+            },
+            {
+              "key": "dock.drag.removeDistance",
+              "label": "Remove when dragged",
+              "description": "How far above the glass a kept icon must be dragged to be removed when let go (\"Remove\" shows above it).",
+              "type": "integer",
+              "min": 0,
+              "max": 300,
+              "step": 1,
+              "unit": "px",
+              "default": 40
+            },
+            {
+              "key": "dock.drag.removeText",
+              "label": "Remove label",
+              "description": "Shown above an icon dragged far enough out of the dock to be removed.",
+              "type": "string",
+              "default": "Remove"
+            },
+            {
+              "key": "dock.drag.poofScale",
+              "label": "Remove: grow to",
+              "description": "How big an icon grows as it vanishes once removed.",
+              "type": "number",
+              "min": 1.0,
+              "max": 4.0,
+              "step": 0.05,
+              "unit": "×",
+              "advanced": true,
+              "default": 1.6
+            },
+            {
+              "key": "dock.drag.poofDuration",
+              "label": "Remove: vanish time",
+              "description": "How long a removed icon takes to vanish.",
+              "type": "integer",
+              "min": 0,
+              "max": 1000,
+              "step": 10,
+              "unit": "ms",
+              "advanced": true,
+              "default": 300
+            },
+            {
+              "key": "dock.drag.glide",
+              "label": "Icons sliding",
+              "description": "How icons slide to their new places while you drag one, and the dropped one to its slot.",
+              "type": "spring",
+              "advanced": true,
+              "default": {
+                "response": 0.35,
+                "dampingFraction": 0.85
+              }
+            },
+            {
+              "key": "dock.drag.glideTime",
+              "label": "Sliding lasts",
+              "description": "How long after a drop the icons keep sliding instead of jumping (magnification follows the pointer at once again after it).",
+              "type": "integer",
+              "min": 0,
+              "max": 2000,
+              "step": 10,
+              "unit": "ms",
+              "advanced": true,
+              "default": 500
+            }
+          ]
+        },
+        {
+          "id": "label",
+          "title": "Names",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.label.show",
+              "label": "Show names",
+              "description": "The app's name above the icon under the pointer.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "dock.label.height",
+              "label": "Name height",
+              "description": "How tall the glass pill around the name is.",
+              "type": "integer",
+              "min": 12,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 24
+            },
+            {
+              "key": "dock.label.padding",
+              "label": "Name padding",
+              "description": "Space on each side of the name, inside its pill.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 10
+            },
+            {
+              "key": "dock.label.gap",
+              "label": "Name distance",
+              "description": "Space between the icon's top and the name's pill.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 8
+            },
+            {
+              "key": "dock.label.size",
+              "label": "Name text size",
+              "description": "The name's text size.",
+              "type": "integer",
+              "min": 8,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 13
+            },
+            {
+              "key": "dock.label.fade",
+              "label": "Name fade",
+              "description": "How long the name takes to appear or disappear.",
+              "type": "integer",
+              "min": 0,
+              "max": 1000,
+              "step": 10,
+              "unit": "ms",
+              "advanced": true,
+              "default": 120
+            },
+            {
+              "key": "dock.label.screenMargin",
+              "label": "Name screen margin",
+              "description": "The closest a name gets to the screen's sides.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 6
+            }
+          ]
+        },
+        {
+          "id": "menu",
+          "title": "Menu",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.menu.holdDelay",
+              "label": "Long press",
+              "description": "Holding the button this long on an icon opens its menu (as a right click does).",
+              "type": "integer",
+              "min": 100,
+              "max": 3000,
+              "step": 50,
+              "unit": "ms",
+              "default": 500
+            },
+            {
+              "key": "dock.menu.gap",
+              "label": "Menu distance",
+              "description": "Space between the glass's top and the menu.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 8
+            },
+            {
+              "key": "dock.menu.minWidth",
+              "label": "Menu min width",
+              "description": "The narrowest the menu gets.",
+              "type": "integer",
+              "min": 60,
+              "max": 600,
+              "step": 1,
+              "unit": "px",
+              "default": 180
+            },
+            {
+              "key": "dock.menu.maxWidth",
+              "label": "Menu max width",
+              "description": "The widest the menu gets (long window titles are cut in the middle).",
+              "type": "integer",
+              "min": 100,
+              "max": 800,
+              "step": 1,
+              "unit": "px",
+              "default": 320
+            },
+            {
+              "key": "dock.menu.padding",
+              "label": "Menu padding",
+              "description": "Space between the menu's edge and its rows.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "unit": "px",
+              "default": 5
+            },
+            {
+              "key": "dock.menu.rowHeight",
+              "label": "Menu row height",
+              "description": "How tall each row is.",
+              "type": "integer",
+              "min": 14,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "default": 24
+            },
+            {
+              "key": "dock.menu.rowPadding",
+              "label": "Menu row padding",
+              "description": "Space on each side of a row's text.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 9
+            },
+            {
+              "key": "dock.menu.separatorHeight",
+              "label": "Menu separator room",
+              "description": "The room a line between two groups of rows takes.",
+              "type": "integer",
+              "min": 1,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "default": 11
+            },
+            {
+              "key": "dock.menu.popFrom",
+              "label": "Menu pop",
+              "description": "The size the menu starts from as it pops out of the icon (1 = it only fades).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.05,
+              "unit": "×",
+              "advanced": true,
+              "default": 0.6
+            },
+            {
+              "key": "dock.menu.screenMargin",
+              "label": "Menu screen margin",
+              "description": "The closest the menu gets to the screen's sides.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 6
+            },
+            {
+              "key": "dock.menu.maxWindows",
+              "label": "Windows listed",
+              "description": "How many of an app's windows its menu lists at most.",
+              "type": "integer",
+              "min": 0,
+              "max": 30,
+              "step": 1,
+              "default": 8
+            },
+            {
+              "key": "dock.menu.keepText",
+              "label": "Keep in Dock",
+              "description": "The menu row that keeps a running app in the dock.",
+              "type": "string",
+              "default": "Keep in Dock"
+            },
+            {
+              "key": "dock.menu.removeText",
+              "label": "Remove from Dock",
+              "description": "The menu row that removes an app from the dock.",
+              "type": "string",
+              "default": "Remove from Dock"
+            },
+            {
+              "key": "dock.menu.openText",
+              "label": "Open",
+              "description": "The menu row that starts an app that isn't running.",
+              "type": "string",
+              "default": "Open"
+            },
+            {
+              "key": "dock.menu.newWindowText",
+              "label": "New Window",
+              "description": "The menu row that opens another window of a running app.",
+              "type": "string",
+              "default": "New Window"
+            },
+            {
+              "key": "dock.menu.quitText",
+              "label": "Quit",
+              "description": "The menu row that closes all of an app's windows.",
+              "type": "string",
+              "default": "Quit"
+            }
+          ]
+        },
+        {
+          "id": "trash",
+          "title": "Trash",
+          "description": "",
+          "settings": [
+            {
+              "key": "dock.trash.show",
+              "label": "Show the Trash",
+              "description": "The Trash at the end of the dock, after a line: click to open it, drop files on it to throw them away, its menu empties it.",
+              "type": "boolean",
+              "default": false
+            },
+            {
+              "key": "dock.trash.title",
+              "label": "Trash name",
+              "description": "Its name, shown above it.",
+              "type": "string",
+              "default": "Trash"
+            },
+            {
+              "key": "dock.trash.icon",
+              "label": "Empty Trash icon",
+              "description": "The icon theme's icon for the empty Trash (looked up in the desktop's icon theme, then Adwaita).",
+              "type": "string",
+              "advanced": true,
+              "default": "user-trash"
+            },
+            {
+              "key": "dock.trash.fullIcon",
+              "label": "Full Trash icon",
+              "description": "The icon theme's icon for the Trash with something in it.",
+              "type": "string",
+              "advanced": true,
+              "default": "user-trash-full"
+            },
+            {
+              "key": "dock.trash.folder",
+              "label": "Trash folder",
+              "description": "The folder watched to know whether the Trash is empty.",
+              "type": "string",
+              "advanced": true,
+              "default": "~/.local/share/Trash/files"
+            },
+            {
+              "key": "dock.trash.debounce",
+              "label": "Re-check after",
+              "description": "After the Trash folder changes, how long to wait for the burst of changes to end before checking it again.",
+              "type": "integer",
+              "min": 0,
+              "max": 5000,
+              "step": 50,
+              "unit": "ms",
+              "advanced": true,
+              "default": 300
+            },
+            {
+              "key": "dock.trash.openCommand",
+              "label": "Open command",
+              "description": "Run to open the Trash.",
+              "type": "command",
+              "advanced": true,
+              "default": [
+                "gio",
+                "open",
+                "trash:///"
+              ]
+            },
+            {
+              "key": "dock.trash.emptyCommand",
+              "label": "Empty command",
+              "description": "Run to empty the Trash.",
+              "type": "command",
+              "advanced": true,
+              "default": [
+                "gio",
+                "trash",
+                "--empty"
+              ]
+            },
+            {
+              "key": "dock.trash.trashCommand",
+              "label": "Throw away command",
+              "description": "Run for each file dropped on the Trash ({path} = the file).",
+              "type": "command",
+              "advanced": true,
+              "default": [
+                "gio",
+                "trash",
+                "{path}"
+              ]
+            },
+            {
+              "key": "dock.trash.openText",
+              "label": "Open row",
+              "description": "The Trash menu's row that opens it.",
+              "type": "string",
+              "default": "Open"
+            },
+            {
+              "key": "dock.trash.emptyText",
+              "label": "Empty row",
+              "description": "The Trash menu's row that empties it.",
+              "type": "string",
+              "default": "Empty Trash"
+            },
+            {
+              "key": "dock.trash.confirmText",
+              "label": "Empty: click again",
+              "description": "What the Empty row says after the first click: a second click empties the Trash.",
+              "type": "string",
+              "default": "Click again to empty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appIcons",
+      "title": "App icons",
+      "icon": "image",
+      "description": "Apps' icons in the dock and the launcher, redrawn on Apple's icon template so they share one shape and size.",
+      "groups": [
+        {
+          "id": "template",
+          "title": "Template",
+          "description": "",
+          "settings": [
+            {
+              "key": "appIcons.harmonize",
+              "label": "Harmonize icons",
+              "description": "Redraw every app's icon in the dock and the launcher on Apple's icon template, so they all have the same shape, size and shadow: square icons are cut to its rounded square, other shapes sit on a light plate (as macOS does with icons that don't follow its shape). Off = each app's own icon as it is.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "appIcons.corner",
+              "label": "Corner",
+              "description": "The rounded square's corner, in Apple's icon grid (a 1024 square whose icon body is 824 wide): 185.4 is Apple's.",
+              "type": "number",
+              "min": 0.0,
+              "max": 412.0,
+              "step": 0.1,
+              "advanced": true,
+              "default": 185.4
+            },
+            {
+              "key": "appIcons.smoothing",
+              "label": "Corner smoothness",
+              "description": "How gently the corner blends into the sides (Apple's icons have continuous corners, like the notch).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.05,
+              "advanced": true,
+              "default": 0.6
+            },
+            {
+              "key": "appIcons.squareness",
+              "label": "Square when",
+              "description": "An icon counts as already square (cut to the shape instead of put on a plate) when its visible part is at least this square: its short side over its long side.",
+              "type": "number",
+              "min": 0.5,
+              "max": 1.0,
+              "step": 0.01,
+              "advanced": true,
+              "default": 0.9
+            },
+            {
+              "key": "appIcons.fill",
+              "label": "Filled when",
+              "description": "…and fills at least this share of its box (a rounded square fills about 0.95, a circle 0.79).",
+              "type": "number",
+              "min": 0.5,
+              "max": 1.0,
+              "step": 0.01,
+              "advanced": true,
+              "default": 0.86
+            },
+            {
+              "key": "appIcons.plate.scale",
+              "label": "Icon on a plate",
+              "description": "How big an icon that isn't square is on its plate, as a share of the plate.",
+              "type": "number",
+              "min": 0.3,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.72
+            },
+            {
+              "key": "appIcons.plate.top",
+              "label": "Plate top color",
+              "description": "The plate's color at the top (Apple's: near white).",
+              "type": "color",
+              "default": "#fafafa"
+            },
+            {
+              "key": "appIcons.plate.bottom",
+              "label": "Plate bottom color",
+              "description": "The plate's color at the bottom.",
+              "type": "color",
+              "default": "#e4e4e7"
+            },
+            {
+              "key": "appIcons.shadow.opacity",
+              "label": "Icon shadow",
+              "description": "How dark the soft shadow under each icon is (Apple's template: 0.3).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.3
+            },
+            {
+              "key": "appIcons.shadow.y",
+              "label": "Icon shadow offset",
+              "description": "How far down the shadow sits, in the 1024 grid.",
+              "type": "integer",
+              "min": 0,
+              "max": 60,
+              "step": 1,
+              "advanced": true,
+              "default": 10
+            },
+            {
+              "key": "appIcons.shadow.blur",
+              "label": "Icon shadow softness",
+              "description": "How soft the shadow is, in the 1024 grid.",
+              "type": "integer",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "advanced": true,
+              "default": 20
+            },
+            {
+              "key": "appIcons.rim.top",
+              "label": "Icon edge top",
+              "description": "The light line along each icon's top edge (Apple's icons catch the light there).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "advanced": true,
+              "default": 0.35
+            },
+            {
+              "key": "appIcons.rim.bottom",
+              "label": "Icon edge bottom",
+              "description": "The light line along each icon's bottom edge.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "advanced": true,
+              "default": 0.15
+            },
+            {
+              "key": "appIcons.rim.width",
+              "label": "Icon edge width",
+              "description": "The light line's width, in the 1024 grid.",
+              "type": "integer",
+              "min": 0,
+              "max": 20,
+              "step": 1,
+              "advanced": true,
+              "default": 4
+            },
+            {
+              "key": "appIcons.minPixels",
+              "label": "Drawn at least",
+              "description": "The smallest size the icons are drawn at (they're drawn at twice the dock's magnified size, and never below this).",
+              "type": "integer",
+              "min": 32,
+              "max": 1024,
+              "step": 8,
+              "unit": "px",
+              "advanced": true,
+              "default": 128
             }
           ]
         }
@@ -2677,12 +4010,12 @@
             {
               "key": "panel.blur.opacity",
               "label": "Tint",
-              "description": "How much of the glass color (Appearance > Glass) covers the blurred background behind the dropdowns and the notifications: higher is more solid and easier to read, lower shows more of what's behind.",
+              "description": "How much the frosted surfaces (the dropdown menus, the notification cards) tint what's behind them: 0 = clear, 1 = solid. macOS's menus (measured on Apple's battery menu): about 0.73.",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.01,
-              "default": 0.62
+              "default": 0.72
             },
             {
               "key": "panel.blur.showAbove",
@@ -2694,6 +4027,41 @@
               "step": 0.05,
               "default": 0.5,
               "advanced": true
+            },
+            {
+              "key": "panel.blur.commitFrames",
+              "label": "Blur: frames after a change",
+              "description": "After the blurred areas change, the window draws this many more frames (an invisible pixel), so niri always applies the change: without them a blur could stay on screen after its panel closed, or never come.",
+              "type": "integer",
+              "min": 1,
+              "max": 30,
+              "step": 1,
+              "advanced": true,
+              "default": 6
+            },
+            {
+              "key": "panel.blur.commitInterval",
+              "label": "Blur: frame spacing",
+              "description": "Time between those frames.",
+              "type": "integer",
+              "min": 4,
+              "max": 100,
+              "step": 1,
+              "unit": "ms",
+              "advanced": true,
+              "default": 16
+            },
+            {
+              "key": "panel.blur.commitLate",
+              "label": "Blur: last check",
+              "description": "One more frame this long after a change, in case the others were too early.",
+              "type": "integer",
+              "min": 0,
+              "max": 2000,
+              "step": 10,
+              "unit": "ms",
+              "advanced": true,
+              "default": 250
             }
           ]
         },
@@ -2766,13 +4134,6 @@
               "step": 1,
               "unit": "px",
               "default": 8
-            },
-            {
-              "key": "panel.expandIcon",
-              "label": "Unfold icon",
-              "description": "The arrow of something that unfolds (quick settings' sound output).",
-              "type": "icon",
-              "default": "expand-more.svg"
             },
             {
               "key": "panel.edgeWidth",
@@ -2875,7 +4236,7 @@
             {
               "key": "panel.list.headerHeight",
               "label": "Section title height",
-              "description": "Height of a group's title in the menus (Known networks, Energy Mode…). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30).",
+              "description": "Height of a group's title in the menus (Known networks…). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30).",
               "type": "integer",
               "min": 10,
               "max": 50,
@@ -2998,7 +4359,7 @@
             {
               "key": "panel.list.badgeSize",
               "label": "Badge size",
-              "description": "Size of the round badge at a row's left (Wi-Fi networks, Bluetooth devices, energy modes). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30). Apple's: 24.",
+              "description": "Size of the round badge at a row's left (Wi-Fi networks, Bluetooth devices, battery saver). Measured on macOS Tahoe's battery menu (Apple's support screenshot, 2026-11-30). Apple's: 24.",
               "type": "integer",
               "min": 12,
               "max": 40,
@@ -3201,18 +4562,6 @@
               "step": 0.05,
               "unit": "×",
               "default": 0.6
-            },
-            {
-              "key": "panel.appear.blurAbove",
-              "label": "Blur once",
-              "description": "How far along its opening a menu is before niri blurs behind it (the blur can't grow with it; 1 = only once it's fully there).",
-              "type": "number",
-              "min": 0.5,
-              "max": 1,
-              "step": 0.01,
-              "unit": "",
-              "default": 0.98,
-              "advanced": true
             }
           ]
         },
@@ -3375,7 +4724,7 @@
       "id": "battery",
       "title": "Battery dropdown",
       "icon": "battery",
-      "description": "Opened from the battery in the bar: the percentage, the time left, and the power mode.",
+      "description": "Opened from the battery in the bar: the percentage, the time left, and battery saver. The power mode itself is automatic: performance on the charger, balanced otherwise.",
       "groups": [
         {
           "id": "launcher",
@@ -3394,7 +4743,7 @@
               "label": "Description",
               "description": "Short text shown on the right of the result.",
               "type": "string",
-              "default": "Charge level and power mode"
+              "default": "Charge level and battery saver"
             },
             {
               "key": "battery.launcher.keywords",
@@ -3459,11 +4808,48 @@
               "default": "%1m"
             },
             {
-              "key": "battery.modesTitle",
-              "label": "Power mode title",
-              "description": "The small title above the three power modes.",
+              "key": "battery.saver.text",
+              "label": "Battery saver",
+              "description": "The name of the battery saver row in the battery menu.",
               "type": "string",
-              "default": "Energy Mode"
+              "default": "Battery Saver"
+            },
+            {
+              "key": "battery.saver.icon",
+              "label": "Battery saver icon",
+              "description": "The battery saver's icon: in the battery menu's row and on its button in quick settings.",
+              "type": "icon",
+              "default": "eco-mode.svg"
+            },
+            {
+              "key": "battery.autoPerformance.enabled",
+              "label": "Performance on the charger",
+              "description": "Switch to the performance power mode by itself while the laptop is plugged in and charged above the level below, and back to balanced when it's unplugged or below it. Battery saver, when you turn it on, wins.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "battery.autoPerformance.above",
+              "label": "Performance above",
+              "description": "How charged the battery must be (while plugged in) before the performance mode turns on by itself.",
+              "type": "integer",
+              "min": 0,
+              "max": 100,
+              "step": 5,
+              "unit": "%",
+              "default": 50
+            },
+            {
+              "key": "battery.autoPerformance.settle",
+              "label": "Wait before switching",
+              "description": "How long the charger and the battery level must stay the same before the power mode switches by itself. Right after startup the system reports a few values in a row; this waits for the last one.",
+              "type": "integer",
+              "min": 0,
+              "max": 5000,
+              "step": 50,
+              "unit": "ms",
+              "advanced": true,
+              "default": 500
             },
             {
               "key": "battery.settingsText",
@@ -3702,7 +5088,7 @@
               "description": "Icon file in assets/icons shown next to the result.",
               "type": "icon",
               "advanced": true,
-              "default": "wifi3.svg"
+              "default": "wifi-android-3.svg"
             }
           ]
         }
@@ -4225,6 +5611,121 @@
               "default": 24
             },
             {
+              "key": "quickSettings.cc.opacity",
+              "label": "Glass tint",
+              "description": "How much each piece tints what's behind it: 0 = clear, 1 = solid. macOS 27's Control Center pieces are much clearer than its menus (measured: they dim the wallpaper by about a tenth in light mode).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.4
+            },
+            {
+              "key": "quickSettings.cc.rim.width",
+              "label": "Edge width",
+              "description": "The light line along each piece's edge. 0 = none.",
+              "type": "integer",
+              "min": 0,
+              "max": 4,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "quickSettings.cc.rim.topColor",
+              "label": "Edge color",
+              "description": "The light line's color.",
+              "type": "color",
+              "default": "#ffffff"
+            },
+            {
+              "key": "quickSettings.cc.rim.top",
+              "label": "Edge at the top",
+              "description": "How bright the line is along the top.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.33
+            },
+            {
+              "key": "quickSettings.cc.rim.bottom",
+              "label": "Edge at the bottom",
+              "description": "How bright the line is along the bottom.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.3
+            },
+            {
+              "key": "quickSettings.cc.rim.sideColor",
+              "label": "Edge color on the sides",
+              "description": "The line's color down the sides.",
+              "type": "color",
+              "default": "#ffffff"
+            },
+            {
+              "key": "quickSettings.cc.rim.side",
+              "label": "Edge on the sides",
+              "description": "How strong the line is down the sides.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.12
+            },
+            {
+              "key": "quickSettings.cc.rim.edgeReach",
+              "label": "Edge fade",
+              "description": "How far from the top and bottom the line fades to its side strength, as a share of the height.",
+              "type": "number",
+              "min": 0.0,
+              "max": 0.5,
+              "step": 0.01,
+              "advanced": true,
+              "default": 0.25
+            },
+            {
+              "key": "quickSettings.cc.rim.outerColor",
+              "label": "Outer line color",
+              "description": "A thin line just outside the edge, separating it from what's behind.",
+              "type": "color",
+              "default": "#000000"
+            },
+            {
+              "key": "quickSettings.cc.rim.outer",
+              "label": "Outer line strength",
+              "description": "How dark the thin line just outside the edge is. 0 = none.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.2
+            },
+            {
+              "key": "quickSettings.cc.rim.glow",
+              "label": "Top glow",
+              "description": "A soft light just under the top edge, fading downwards. 0 = none.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.15
+            },
+            {
+              "key": "quickSettings.cc.rim.glowReach",
+              "label": "Top glow reach",
+              "description": "How far down the top glow fades out.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 4
+            },
+            {
               "key": "quickSettings.cc.circle",
               "label": "Tile circle",
               "description": "Size of the circle at a tile's left (Wi-Fi, Bluetooth, Focus). (macOS Tahoe's Control Center, measured on Apple's support screenshot.)",
@@ -4676,7 +6177,7 @@
               "label": "Wi-Fi icon",
               "description": "Icon in the Wi-Fi switch.",
               "type": "icon",
-              "default": "wifi3.svg"
+              "default": "wifi-android-3.svg"
             },
             {
               "key": "quickSettings.bluetooth.icon",
@@ -4691,55 +6192,6 @@
               "description": "Icon in the Focus switch. On, the island doesn't show notifications (urgent ones: Notifications → Behavior).",
               "type": "icon",
               "default": "bedtime.svg"
-            }
-          ]
-        },
-        {
-          "id": "power",
-          "title": "Power mode",
-          "description": "The last switch shows the current power mode. Click it: it sinks, then morphs into a menu of power saver, balanced and performance, each in its color (Appearance → Colors), opening down and to the left, with the rest of the panel blurred behind it. Pick one, or click anywhere else / press Escape to put it away.",
-          "settings": [
-            {
-              "key": "quickSettings.power.saverText",
-              "label": "Saver word",
-              "description": "Power saver's name, in the tile and the menu.",
-              "type": "string",
-              "default": "Saver"
-            },
-            {
-              "key": "quickSettings.power.saverIcon",
-              "label": "Saver icon",
-              "description": "Power saver's icon.",
-              "type": "icon",
-              "default": "eco-mode.svg"
-            },
-            {
-              "key": "quickSettings.power.balancedText",
-              "label": "Balanced word",
-              "description": "Balanced's name, in the tile and the menu.",
-              "type": "string",
-              "default": "Balanced"
-            },
-            {
-              "key": "quickSettings.power.balancedIcon",
-              "label": "Balanced icon",
-              "description": "Balanced's icon.",
-              "type": "icon",
-              "default": "gauge-balanced.svg"
-            },
-            {
-              "key": "quickSettings.power.performanceText",
-              "label": "Performance word",
-              "description": "Performance's name, in the tile and the menu.",
-              "type": "string",
-              "default": "Performance"
-            },
-            {
-              "key": "quickSettings.power.performanceIcon",
-              "label": "Performance icon",
-              "description": "Performance's icon.",
-              "type": "icon",
-              "default": "speed.svg"
             }
           ]
         },
@@ -4767,7 +6219,7 @@
               "label": "Keywords",
               "description": "Extra words (separated by spaces) that also find this panel.",
               "type": "string",
-              "default": "control center toggles focus do not disturb dnd microphone mic volume brightness power mode"
+              "default": "control center toggles focus do not disturb dnd microphone mic volume brightness battery saver power"
             },
             {
               "key": "quickSettings.launcher.icon",

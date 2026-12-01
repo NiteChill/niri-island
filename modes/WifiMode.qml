@@ -3,11 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
 // Wi-Fi dropdown (under the bar's Wi-Fi icon), calm like the macOS menu: "Wi-Fi" and a switch on top,
-// then the nearby networks (Sys.wifiNetworks, scanned only while it's open) in two groups, saved then
+// then the nearby networks (Sys.Wifi.wifiNetworks, scanned only while it's open) in two groups, saved then
 // others (PanelList). Each row: signal bars, the name, a lock when secured, a blue check / "Connecting…" /
 // what went wrong in red. Click (or Up/Down + Enter): saved and open networks connect right away; a new
 // secured one (or one whose last attempt failed) opens a password field under its row. Enter connects;
@@ -29,14 +30,14 @@ IslandMode {
 
     // scan only while the panel is open
     Binding {
-        target: Sys
+        target: Sys.Wifi
         property: "wifiScan"
         value: mode.active
     }
 
-    readonly property bool wifiOn: Sys.wifi.enabled
+    readonly property bool wifiOn: Sys.Wifi.wifi.enabled
     // the networks shown: frozen while the panel animates out (scanning stops then)
-    property var networks: Sys.wifiNetworks
+    property var networks: Sys.Wifi.wifiNetworks
     readonly property bool connecting: networks.some(n => n.connecting)
 
     readonly property bool listShown: wifiOn && networks.length > 0
@@ -83,7 +84,7 @@ IslandMode {
     }
     Keys.onSpacePressed: toggleWifi()
     function toggleWifi() {
-        Sys.setWifiEnabled(!wifiOn);
+        Sys.Wifi.setWifiEnabled(!wifiOn);
     }
     Keys.onReturnPressed: enter()
     Keys.onEnterPressed: enter()
@@ -97,7 +98,7 @@ IslandMode {
     property string attempt: ""
     onActiveChanged: {
         if (active) {
-            networks = Qt.binding(() => Sys.wifiNetworks);
+            networks = Qt.binding(() => Sys.Wifi.wifiNetworks);
             list.reset();
             list.keyShown = !!island && island.keyboardOpened;
         } else
@@ -122,12 +123,12 @@ IslandMode {
         }
         asking = "";
         attempt = n.name;
-        Sys.connectWifi(n.name, "");
+        Sys.Wifi.connectWifi(n.name, "");
     }
     function submitPassword(psk) {
         if (asking !== "" && psk !== "") {
             attempt = asking;
-            Sys.connectWifi(asking, psk);
+            Sys.Wifi.connectWifi(asking, psk);
         }
         cancelPassword();
     }
@@ -136,7 +137,7 @@ IslandMode {
         mode.forceActiveFocus();
     }
 
-    // ---- rows: a ListModel kept in sync with Sys.wifiNetworks, changed in place ----
+    // ---- rows: a ListModel kept in sync with Sys.Wifi.wifiNetworks, changed in place ----
     ListModel {
         id: rows
     }

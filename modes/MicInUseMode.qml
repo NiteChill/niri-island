@@ -1,10 +1,11 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
-// Island mode (a live activity, put up by Activity while Sys.micUsers isn't empty): an app is recording from
+// Island mode (a live activity, put up by Activity while Sys.Audio.micUsers isn't empty): an app is recording from
 // the microphone, like Apple's orange privacy capsule. Compact: the notch's height, micInUse.width wide,
 // the microphone glyph in micInUse.color at the left, a dot of the same color at the right. With the music
 // playing too, the two share the notch: the one first in island.priority here, the other in the bubble

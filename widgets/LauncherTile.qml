@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 
 import "../services"
+import "../services/system" as Sys
 
 // One tile of the launcher's grid (modes/SearchMode.qml, nothing typed): a favorite or an app. Its icon
 // (an app's own, else a glyph on a soft rounded tile, panels in the accent) over its name, grey unless
@@ -35,7 +36,7 @@ Item {
         Image {
             anchors.fill: parent
             visible: !!tile.entry.app
-            source: tile.entry.app ? Quickshell.iconPath(tile.entry.app.icon, "application-x-executable") : ""
+            source: tile.entry.app ? Sys.Launcher.appIcon(tile.entry.app.icon) || Quickshell.iconPath(tile.entry.app.icon, "application-x-executable") : ""
             sourceSize.width: width * 2
             sourceSize.height: height * 2
             fillMode: Image.PreserveAspectFit

@@ -1,6 +1,7 @@
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
@@ -12,7 +13,7 @@ IslandMode {
     id: mode
 
     readonly property var layout: Config.microphone
-    readonly property bool muted: Sys.audio.micMuted
+    readonly property bool muted: Sys.Audio.audio.micMuted
     readonly property real restHeight: island ? island.restHeight : 0
 
     implicitWidth: layout.width
@@ -74,7 +75,7 @@ IslandMode {
             glyphRotation: mode.shake * mode.layout.shakeAngle
             clickable: true
             onClicked: {
-                Sys.toggleMicMute();
+                Sys.Audio.toggleMicMute();
                 Activity.feedback("microphone");
             }
         }

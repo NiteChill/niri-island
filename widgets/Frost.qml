@@ -21,6 +21,12 @@ Item {
     // what Translate transforms above it add (see above)
     property real dx: 0
     property real dy: 0
+    // a Scale its owner is drawn with (a card popping out of its icon): the blurred box follows it, so the
+    // blur is there from the start of the pop instead of once the card is whole (it was "drawn way too
+    // late", 2026-12-02). `scaleOrigin` is in this item's own coordinates.
+    property real scaleBy: 1
+    property point scaleOrigin: Qt.point(0, 0)
+    readonly property real blurRadius: radius * scaleBy
 
     // ---- where it is, in the window ----
     function _place(item, w, h) {
@@ -35,7 +41,8 @@ Item {
     readonly property var _here: _place(frost, width, height)
     readonly property rect rect: {
         const h = _here.rect;
-        const r = Qt.rect(h.x + dx, h.y + dy, h.width, h.height);
+        const k = scaleBy;
+        const r = Qt.rect(h.x + dx + scaleOrigin.x * (1 - k), h.y + dy + scaleOrigin.y * (1 - k), h.width * k, h.height * k);
         if (!clipTo)
             return r;
         const c = _place(clipTo, clipTo.width, clipTo.height).rect;
@@ -48,7 +55,7 @@ Item {
 
     onRectChanged: Glass.changed()
     onShownChanged: Glass.changed()
-    onRadiusChanged: Glass.changed()
+    onBlurRadiusChanged: Glass.changed()
     Component.onCompleted: Glass.add(frost)
     Component.onDestruction: Glass.remove(frost)
 }

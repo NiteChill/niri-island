@@ -7,7 +7,8 @@ import "../services"
 // A small glyph on the bottom-right corner (or the right end, `centered`) of something, with that thing cut away `gap` around the glyph
 // (the idle battery's charging bolt). The cut is an inverted MultiEffect mask: real transparency, so it
 // also works on the blurred island; the layer exists only while the badge shows.
-// The cut is the glyph grown by `gap` (drawn again, shifted `gap` in 8 directions): right for solid glyphs.
+// The cut is the glyph grown by `gap` (Icon.grow: a round stroke around it; it was 8 copies shifted
+// `gap` in 8 directions until 2026-12-02, an octagon's approximation): right for solid glyphs.
 // A hollow glyph (the headphones, tried 2026-11-15) lets the content peek through its hollow: cut its
 // filled silhouette instead (e.g. a Rectangle with a dome top), grown by `gap`.
 // (The glyph's id isn't `glyph`: Icon has a `glyph` property, so inside the copies `glyph.x` read their own.)
@@ -120,19 +121,15 @@ Item {
             width: badge.contentWidth
             height: badge.height
             opacity: badge.level
-            Repeater {
-                model: 8
-                delegate: Icon {
-                    required property int index
-                    readonly property real turn: index * Math.PI / 4
-                    x: mark.x + Math.cos(turn) * badge.gap
-                    y: mark.y + Math.sin(turn) * badge.gap
-                    width: mark.width
-                    height: mark.height
-                    scale: badge.glyphScale
-                    name: badge.icon
-                    color: palette.windowText
-                }
+            Icon {
+                x: mark.x
+                y: mark.y
+                width: mark.width
+                height: mark.height
+                scale: badge.glyphScale
+                name: badge.icon
+                grow: badge.gap
+                color: palette.windowText
             }
         }
     }

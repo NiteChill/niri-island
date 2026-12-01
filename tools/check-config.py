@@ -40,7 +40,7 @@ REQUIRED = ("key", "label", "description", "type", "default")
 # types whose value is an object/list stored under a single key
 COMPOUND = {"spring", "object", "iconList", "actionList", "menuList", "stringList", "integerList", "command"}
 # helper functions / API on the Config singleton (not settings)
-CONFIG_API = {"icon", "glyph", "spring", "data", "handwriting", "corner", "inner", "restCorner", "restHeight", "onColor", "systemAccent", "cornerParams", "cornerSvg", "screenCorner", "roundedRectPath", "roundedRectLength", "theme", "axes", "attached", "frosted", "smoothCurve"}
+CONFIG_API = {"spring", "data", "corner", "inner", "restCorner", "restHeight", "onColor", "systemAccent", "cornerParams", "cornerSvg", "roundedRectPath", "roundedRectLength", "theme", "axes", "attached", "frosted", "smoothCurve"}
 # settings that no longer exist but that another program may still write (the niri-settings app's island
 # page, until it's updated for the menu bar): the shell ignores them; the check only warns, and --rewrite
 # drops them
@@ -358,22 +358,46 @@ def main():
         if top not in exposed:
             problem(f"services/Config.qml: section {top!r} isn't exposed (add `readonly property var {top}: data.{top}`)")
 
-    # icons are drawn as vector paths by widgets/Icon.qml (Config.glyph), which reads only the viewBox and
-    # the <path d="..."> data: anything else in the file (transforms, circles, strokes...) would be ignored
-    for svg in sorted((ROOT / "assets" / "icons").glob("*.svg")):
-        text = svg.read_text()
-        where = f"assets/icons/{svg.name}"
+    # icons are drawn as vector paths by widgets/Icon.qml through services/svg.js, which reads ordinary SVGs
+    # (shapes, fills, strokes, groups, transforms; tools/test-svg.js checks it against librsvg). What it
+    # can't draw is listed here: it would be silently missing on screen
+    for svg in sorted((ROOT / "assets").rglob("*.svg")):
+        text = re.sub(r"<!--.*?-->", "", svg.read_text(), flags=re.S)
+        where = svg.relative_to(ROOT)
         head = re.search(r"<svg\b[^>]*>", text)
-        if not head or not re.search(r"\sviewBox=\"[^\"]+\"", head.group(0)):
-            problem(f"{where}: the <svg> tag needs a viewBox")
-        if not re.search(r"<path\b[^>]*?\sd=\"", text):
-            problem(f"{where}: no <path d=\"...\"> to draw")
-        if "transform" in text:
-            problem(f"{where}: uses a transform, which Icon ignores (flatten it: move the offset into the viewBox, or apply it in Inkscape)")
-        for tag in sorted(set(re.findall(r"<(circle|rect|ellipse|line|polyline|polygon|use|image|text)\b", text))):
-            problem(f"{where}: <{tag}> isn't drawn by Icon (convert it to a <path>)")
-        if re.search(r"\bstroke\s*[:=]\s*\"?(?!none|transparent)", text):
-            problem(f"{where}: strokes aren't drawn by Icon (convert the stroke to a filled path)")
+        if not head or not (re.search(r"\sviewBox=\"[^\"]+\"", head.group(0)) or re.search(r"\swidth=\"[\d.]+", head.group(0))):
+            problem(f"{where}: the <svg> tag needs a viewBox (or a width and height)")
+        if not re.search(r"<(path|rect|circle|ellipse|line|polyline|polygon)\b", text):
+            problem(f"{where}: nothing to draw (no path or shape)")
+        for tag in sorted(set(re.findall(r"<(use|image|text|foreignObject)\b", text))):
+            problem(f"{where}: <{tag}> isn't drawn by Icon (convert it to a path)")
+        for attr in ("clip-path", "mask", "stroke-dasharray"):
+            if re.search(rf"\b{attr}\s*[:=]\s*\"?(?!none)[^\s\";]", text):
+                problem(f"{where}: {attr} isn't drawn by Icon (flatten it in the editor)")
+
+    # every setting is read somewhere (a setting nothing reads does nothing: remove it, or wire it up).
+    # Reads: Config.a.b in any QML, `alias.x` through the shorthands above, and Config.qml's own helpers
+    # reading `section.key` (corners, the glass's opacity); a read of an object counts for all its keys
+    reads = set()
+    for qml in ROOT.rglob("*.qml"):
+        text = qml.read_text()
+        reads.update(m.group(1) for m in re.finditer(r"\bConfig\." + ident, text))
+        aliases = dict(EXTRA_ALIASES.get(qml.name, {}))
+        aliases.update(re.findall(r"property\s+var\s+(\w+)\s*:\s*Config\." + ident + r"\s*$", text, re.M))
+        for alias, base in aliases.items():
+            reads.update(f"{base}.{m.group(1)}" for m in re.finditer(r"(?<![\w])" + alias + r"\." + ident, text))
+            if re.search(r"(?<![\w])" + alias + r"\[", text):
+                reads.add(base)  # read by a computed name: every key of it counts
+        for m in re.finditer(r"\bConfig\.([\w.]+)\[", text):
+            reads.add(m.group(1))
+    reads.update(m.group(1) + "." + m.group(2) for m in re.finditer(r"(?<![\w.])(" + "|".join(sorted(exposed)) + r")\." + ident, config_qml))
+    # corner roles are read by name: Config.corner("row", h), corner(attached ? "attached" : "island", ...)
+    for qml in ROOT.rglob("*.qml"):
+        for m in re.finditer(r"\bcorner\(([^,]*),", qml.read_text()):
+            reads.update("corners." + w for w in re.findall(r'"(\w+)"', m.group(1)))
+    for key in known:
+        if not any(r == key or key.startswith(r + ".") or r.startswith(key + ".") for r in reads):
+            problem(f"config/schema.json: {key} isn't read anywhere (remove it, or use it)")
 
     if problems:
         print("\n".join(problems))

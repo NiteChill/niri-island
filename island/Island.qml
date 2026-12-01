@@ -138,14 +138,6 @@ Item {
     }
     // while true, size changes jump instead of springing (the dropdown surface appearing from nothing)
     property bool jumping: false
-    // jump to the active mode's size without springing
-    property bool _jumping: false
-    function jumpToTarget() {
-        _jumping = true;
-        _w = targetWidth;
-        _h = targetHeight;
-        _jumping = false;
-    }
 
     // ---- shape ----
     // concave corners joining the island to the screen edge (attached only), never taller than half the island
@@ -574,7 +566,7 @@ Item {
     readonly property var motionH: Config.spring(shrinkingH ? Config.island.shrink : Config.island.expand)
 
     Behavior on _w {
-        enabled: island._ready && !island._jumping && !island.jumping
+        enabled: island._ready && !island.jumping
         SequentialAnimation {
             // closing: hold the shape briefly so the content visibly scales down first
             PauseAnimation {
@@ -588,7 +580,7 @@ Item {
         }
     }
     Behavior on _h {
-        enabled: island._ready && !island._jumping && !island.jumping
+        enabled: island._ready && !island.jumping
         SequentialAnimation {
             // closing: hold the shape briefly so the content visibly scales down first
             PauseAnimation {

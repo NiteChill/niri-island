@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import "../services"
+import "../services/system" as Sys
 import "../island"
 import "../widgets"
 
@@ -26,7 +27,7 @@ IslandMode {
     }
 
     // 1 to 3 bars, from the live signal
-    readonly property int bars: Math.max(1, Sys.wifi.bars)
+    readonly property int bars: Math.max(1, Sys.Wifi.wifi.bars)
     // bars lit so far: none from activation, counts up once on screen (appeared)
     property int lit: 0
     onActiveChanged: {

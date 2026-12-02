@@ -41,7 +41,7 @@ Item {
         implicitHeight: 1
         color: "transparent"
         mask: Region {}
-        ScreencopyView { id: view; width: 1536; height: 960; captureSource: Quickshell.screens[0]; live: false }
+        ScreencopyView { id: view; width: Quickshell.screens[0].width; height: Quickshell.screens[0].height; captureSource: Quickshell.screens[0]; live: false }
     }
     function shot(name, then) {
         view.captureFrame();
@@ -49,7 +49,8 @@ Item {
     }
     Timer { id: grabLater; property string name; property var then; interval: 250
         onTriggered: view.grabToImage(r => { r.saveToFile(t.out + name + ".png"); if (then) then(); }) }
-    Timer { interval: 3500; running: true; onTriggered: t.step() }
+    // the screen's logical width, for the measurement (the captures are in device pixels)
+    Timer { interval: 3500; running: true; onTriggered: { console.warn("BENCH-SCREEN", Quickshell.screens[0].width); t.step(); } }
     function step() {
         if (cycle >= cycles) { console.warn("TEST done"); return; }
         const c = cycle;

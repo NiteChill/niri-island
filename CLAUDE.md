@@ -1094,7 +1094,7 @@ menu), light mode, over plain wallpaper:
   similar to liquid glass or the old tinted glass"): passes 3, offset 2.5 (~20 px across, between the
   2 / 2 asked for on 2026-11-25 as "more see through" and niri's 3 / 3, "too blurry"), saturation 1.2.
 
-### The stuck blur is niri's (2026-12-02)
+### The stuck blur is niri's (2026-12-02, fixed in the user's niri fork)
 The user: a blur left on screen after closing a panel ("it happens consistently when I double click an
 icon ... almost every 6 times"). Found:
 - The shell is right: `qs ipc call glass dump` showed it sending nothing while the blur stayed, and a
@@ -1105,15 +1105,38 @@ icon ... almost every 6 times"). Found:
   (~3-5 %) when what's behind redraws at the wrong moment around the close (the checkerboard inverting
   once at +16 ms and once later: what a window losing / getting back the keyboard does); a backdrop
   redrawing continuously never sticks. Both niri blur modes stick (xray too: the user saw it).
-- Cause: still unknown, but niri's. Suspected first: Smithay's damage tracker walking framebuffer
-  effects front to back (fixed in Smithay 6054b787, 2026-08-05, "calculate damage back to front", in
-  niri's main branch). The user moved to the yalter/niri-git COPR (niri 0.0.git.3119.0e0d706c, with
-  that fix; Fedora's repos exclude niri so updates stay on it) and the bench still sticks 2 in 60: not it,
-  or not only it.
+- Ruled out first: Smithay's damage tracker walking framebuffer effects front to back (fixed in
+  Smithay 6054b787, in niri's main branch: the user moved to the yalter/niri-git COPR, niri
+  0.0.git.3119.0e0d706c, and the bench still stuck 2 in 60); direct scanout and the cursor plane
+  (both turned off in niri's debug block: still stuck); and niri not drawing (with the cursor plane off
+  the pointer passed over the stuck blur and it stayed whole: niri was still rendering it). A nested
+  niri never stuck (0 in 60): a timing problem of the real output.
+- Cause (found 2026-12-02, in niri's src/handlers/background_effect.rs): niri sets the surface's
+  `pending_dirty` flag when the set_blur_region request ARRIVES, but re-reads the region in a
+  post-commit hook that Smithay runs once per APPLIED transaction. A commit made just before the
+  request and still queued (waiting on a dmabuf: what's behind redrawing at that moment) is applied
+  first, takes the flag and caches the old region; the commit that carries the new region (none) then
+  finds no flag, and the old blur stays until the next blur change ("opening any dropdown clears it").
+- Fix: the hook compares the region each commit actually applies with the one it cached, and re-reads it
+  when they differ (compared in place, allocating only on a change: the hook runs on every commit of
+  every surface that ever set a region, each frame of an animation). Bench on the fork: 0 in 120 (the
+  package: 2 in 60, 1 in 120 with the shorter dock window); the user confirmed it by hand. It lives in the user's niri fork, github.com/NiteChill/niri, branch `custom` (the
+  default; `main` mirrors upstream; FORK.md lists the changes, each a commit rebased onto upstream),
+  cloned in ~/Programming/Personal/niri (remotes: origin = the fork, upstream = niri-wm/niri). Other niri
+  customizations go there too, one commit each. `niri-update` (~/.local/bin) fetches upstream, rebases,
+  pushes the fork, builds and installs to /usr/local/bin/niri, which the session runs instead of the
+  package's /usr/bin/niri (niri.service runs `niri` through PATH; /usr/local/bin comes first); the
+  package stays for niri-session, the service and the login entry. When upstream contains every
+  change, it deletes /usr/local/bin/niri; a rebase conflict installs nothing; an unchanged HEAD (niri
+  --version names its commit) builds nothing. Built with --locked (upstream's Cargo.lock) and not
+  stripped: niri's line tables give readable crash backtraces and cost disk only. Back to the package:
+  `sudo rm /usr/local/bin/niri`. Not reported upstream: niri forbids LLM-written issues and code, so
+  only the user can report it, in their own words; never file or draft it for them.
 - tools/blur-bench.py (+ tools/blur-bench/Tester.qml) is that bench, kept in the repo (the scratchpad is
   wiped at logout): `python3 tools/blur-bench.py [cycles]` prints "stale N of M". Run it before and after
-  any blur change; at ~3-5 % a difference needs 60+ cycles per side. Its capture box assumes this
-  laptop (1536 x 960 at 1.25).
+  any blur change; at ~3-5 % a difference needs 60+ cycles per side. Its capture box follows the screen
+  (measured from its right edge, scaled by the captures' size), and it runs in whatever session
+  WAYLAND_DISPLAY / NIRI_SOCKET point at (a nested niri too).
 - Removed, since they changed nothing (2/60 vs 3/60): the 1 px region in the notch (frostRegion is
   empty now; an empty region reaches niri as NULL = no blur), and the extra frames after each change
   (BlurKick). Kept: Frost follows a Scale (scaleBy / scaleOrigin, radius too), so the dropdown card,
@@ -1122,7 +1145,7 @@ icon ... almost every 6 times"). Found:
 - The dock's window is now only as tall as the dock needs (dock.neededHeight: the glass, the magnified
   icons, an attention hop, the name above; the whole screen only while its menu shows, an icon is dragged
   or poofs: dock.needsScreen), so its blur no longer sits over the bar's at rest. Bench: 1 in 120 (was
-  2 in 60): rarer at best, not gone. Reported upstream (niri-wm/niri) with the bench as the reproduction.
+  2 in 60): rarer at best, not gone (the cause was niri's, above).
 - bar.search.show is off by default (the user: for the Settings app to offer).
 
 ### Notifications

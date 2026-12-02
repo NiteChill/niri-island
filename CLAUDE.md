@@ -55,7 +55,7 @@ shell.qml              entry point: ONE top window (Overlay layer, the whole scr
                        takes the pointer only where something is drawn: `mask`), holding Bar, the notification
                        stack, the dropdown card and the notch (Island + AllModes); islandState (= Activity.current,
                        else "rest"), root.open(name, byKeyboard), keyboard focus, IPC; click outside (`outside`)
-                       + dockWindow (the dock, its own full-screen Overlay window ignoring exclusive zones,
+                       + dockWindow (the dock, its own full-screen Overlay window, never resized, ignoring exclusive zones,
                        input only where drawn) and dockReserve (a bare window keeping dock.reserved free at
                        the bottom: a full-height window with its own exclusive zone would be laid out under
                        the bar's)
@@ -96,7 +96,7 @@ services/              singletons (registered in services/qmldir)
   system/Dock.qml      the dock's data: pins (dock.json in statePath; no file = dock.apps), running apps
                        grouped by desktop entry from Sys.Niri.windows, launching (until a window shows,
                        dock.launch.timeout), urgent, the Trash (gio monitor; its icons via bin/icon);
-                       activate / launch / quit / pin / unpin / movePin / openTrash / emptyTrash / trashFiles
+                       activate / launch / quit / move / pin / unpin / openTrash / emptyTrash / trashFiles
   system/              ALL system data and actions, one singleton per area (split out of the 2300-line Sys.qml
                        on 2026-12-02), imported as a namespace: `import "../services/system" as Sys`, read as
                        `Sys.Power.battery`, `Sys.Wifi.connectWifi(...)`. In their own folder (own qmldir) so
@@ -786,6 +786,17 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   Apple's glass adapts to what's behind it; a shell can't see that, so on a light screen the shadow
   keeps the white text readable). No recording of Apple's Spotlight opening exists (only "bounces out
   of the Dynamic Island", "emerging from the black blob"): the island's measured spring drives it.
+  Fourth round (2026-12-02, the user: "the launcher gradient feels off. really go search a spotlight
+  image"), measured on apple.com's MacBook Pro Spotlight render (/macbook-pro/proled-xdr-display/,
+  dynamic-island/spotlight__6uaq6qqra0i2_large_2x.jpg; apple.com/os/macos/ has no Spotlight picture),
+  against the screen beside it, row by row. The field: solid to ~0.2 of its height, 0.9 at 0.45, 0.73 at
+  0.62, 0.55 at 0.72, 0.36 at 0.8, ~0.15 at 0.88, ~0 at the edge (ours had cleared by 0.77, then sat at
+  0.12). The card: screen x 0.63 + ~14 levels (a dark tint ~0.33 under a light veil ~0.06), even from
+  its top to past the middle, clearing to ~0.06 over its bottom third (search.panel.tint*, lift); its
+  heavy blur makes per-row numbers noisy, the fit is over many rows on both sides. "The card isn't
+  darkened at all" (third round) was wrong: blur bleeding from the neighbours. Compared side by side
+  (ours over Apple's background, blurred where niri would): the field and the card match; Apple's blur
+  is wider than niri's (global, not ours to change).
   Nothing typed = the grid: the favorites (the old pins) then "All apps" (search.apps.*: every app by
   name, a GridView whose header holds the favorites and the title; grid coordinates start at
   mode.gridTop = the header's y, negative). One selection across both (tileSelected: favorites, then
@@ -1015,13 +1026,15 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   quarter of the height, not a pill; fitted on the rim's path row by row), dots ~3.5 at ~6 above the
   bottom. Then scaled to the user's 14-inch screen (2026-12-02, "scale everything down a little bit since
   my screen isn't as big as a mac one"): x 0.8125, tiles 52, gap 3, padding 9 / 6.5, margin 3, corner 16,
-  magnified 78, dots 3. The glass is clear: inside, the wallpaper reads within 1-2 levels of outside (no tint, no
-  shadow: dock.glass.opacity 0.03, shadowOpacity 0); its edge (dock.rim, GlassRim's `look`) is a light
+  magnified 78, dots 3. The glass looked clear there: inside, the wallpaper reads within 1-2 levels of outside
+  (superseded 2026-12-03: on a varied wallpaper it's a 0.38 veil, see "Liquid glass in the niri fork"; no
+  shadow: shadowOpacity 0); its edge (dock.rim, GlassRim's `look`) is a light
   line all round: +15-20 levels at the top, +25 at the bottom, ~+2 on the sides (glass.rim's dark sides
   are wrong for it). The blur itself can't be read on a plain wallpaper; ours is niri's (global). Inside,
   the wallpaper's colours are ~10 % more saturated (blue +13, red -5, same brightness): niri's blur
   `saturation 1.1` (~/.config/niri/config.kdl, validated). The edge's true strength: the render's pixel
-  is 1.71 pt, a 1 pt line reads diluted, so top 0.34 / bottom 0.45 / sides 0.04 (dock.rim).
+  is 1.71 pt, a 1 pt line reads diluted, so top 0.34 / bottom 0.45 / sides 0.04 (dock.rim; re-measured
+  2026-12-03 on niri's glass: 0.3 / 0.3 / 0.2 + a short glow).
 - Icons are harmonized (appIcons.*, a section of its own since the launcher uses them too: Sys.Launcher.appIcon;
   the user: "make something that takes icons and armonizes them by
   wrapping them in the apple's rounded square's icon template ... for icons like zen or zed, make sure
@@ -1060,9 +1073,54 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   (niri has no app quit). No minimize (niri has none: no genie).
 - Drag: past drag.threshold an icon follows the pointer, a hole opens where it would land (unmagnified
   geometry: stable), the others glide (drag.glide spring, only during drags / drops: during magnification
-  they must follow the pointer at once). A running app dropped among the kept ones is kept. A kept one
-  dragged drag.removeDistance above the glass shows "Remove"; let go: unpinned (a running one stays, in
-  the running part; one not running poofs: grows to poofScale and fades).
+  they must follow the pointer at once). A drag only MOVES (2026-12-02, the user: "dragging an app in the
+  dock should not pin it ... only the pin to dock pins an app"): Sys.Dock keeps one shown order (`_order`)
+  of kept and running apps mixed, `move(key, to)`; the saved pins follow its relative order (_syncPins;
+  pins of apps not installed keep their slots). Pinning = the menu's "Pin to Dock" (every app with a
+  desktop entry; window:<id> ones can't be launched) or an app carried from the launcher. A kept one
+  dragged drag.removeDistance above the glass shows "Remove"; let go: unpinned (a running one stays
+  where it is until it quits; one not running poofs: grows to poofScale and fades).
+- The dock's window is the whole screen tall, ALWAYS, and never resizes (2026-12-02). A resize does two
+  things wrong: (1) niri (Smithay's click grab) keeps the pointer's surface coordinates relative to where
+  the surface was at the press, so a window grown at a drag's start drew the icon a screen's height minus
+  the old window's too high ("the icon is way up to the top of the screen"); (2) every resize showed a
+  frame of the icons near the screen's top (the new-size buffer placed where the old one was): growing
+  it on hover made that a flash each time the pointer entered or left ("it flashes icons on top of the
+  screen"). The short window (dock.neededHeight, for the stuck blur) is gone: that blur was niri's.
+- Dropping: the hole follows the dragged icon's centre (pointer - grab + size / 2), not the pointer
+  (grabbed by an edge it landed a slot off), and `releasing` turns the glide on before the icon stops
+  following the pointer, so it springs from where it was let go (a Behavior enabled in the same change
+  snapped it). Checked with QtTest mouse events (below): icon - pointer constant during the drag (the
+  pick-up threshold, 6 px: no jump on pick-up), the drop easing over ~20 frames.
+  Picking up: startDrag sets holeIndex to the icon's own slot BEFORE dragKey opens the hole (the glide
+  turns on in that same change, so it can't animate it): with the last drag's hole left over, every icon
+  between the two snapped a slot over and slid back ("it just snaps to n+1"; only a second drag shows it,
+  test with two in a row).
+- From the launcher: a result row (SearchResultList; the user's launcher shows no grid: search.showFavorites
+  is off, results only once typing), an All apps tile, or a favorite dragged out of the grid, past
+  search.pins.dragThreshold, is carried (SearchMode.carryApp -> Activity.appDrag, in screen coordinates:
+  the bar's window starts at the screen's top and the press keeps the pointer there even past its bottom
+  edge). The bar's window ends ABOVE the dock (the dock's reserved space shrinks it: 849 of 960 px), so
+  the carried icon is drawn by the dock (its window is full height, above the bar's), growing to the
+  dock's icon size over it. Grabbed off the icon (a row's name), it glides in centred under the pointer
+  (carriedIcon.gx / gy, over dock.appear.duration) instead of trailing at the row's left; the hole uses
+  that same offset. The dock opens a hole while it's within drag.removeDistance above the glass;
+  let go there (Activity.appDropped) = Sys.Dock.pin(key, hole).
+  The glass, its blur (glassRect) and the separator glide with the icons (dock.glassX / glassW /
+  shownSepX, the drag.glide spring while `glide`): bound to the layout they snapped wide when a hole
+  opened ("the icons grow smoothly but the dock doesn't"). The glide is turned on before extKey opens
+  the hole (glideTimer), not in the same change.
+  Landing (review, 2026-12-02): let go over the dock, the app's tile (new, or the one hidden in the hole)
+  starts where the carried icon was, full size (no grow-in), and glides to its slot (dock.landKey /
+  landAt; landJump turns the glide off for that first jump, else an existing tile slid hole -> drop
+  point -> slot). A cancelled carry glides the hole closed. A launcher row / tile destroyed mid-carry
+  (the results changing) clears Activity.appDrag. A drop's hole is turned into Sys.Dock's index by
+  _orderAt (tiles still shrinking out are laid out but no longer in its order). Icons' width glides with
+  x / y on a drop (it jumped from the dragged size to the slot's).
+- Testing drags: `import QtTest` + `TestCase { id: tc; when: false }` in a copy's Tester gives real mouse
+  events (tc.mousePress / mouseMove(item, x, y, -1, Qt.LeftButton) / mouseRelease) through the windows'
+  normal delivery. Move relative to an item that doesn't move (the dock, the view), not the dragged tile:
+  coordinates relative to a moving item compound. grabToImage is asynchronous: release in a later step.
 - Hiding: dock.hideInFullscreen (Sys.Niri.fullscreen, which now also runs for the dock) or dock.autohide;
   slides down at full opacity (like the bar slides up); dock.reveal.edge px at the bottom bring it back
   after showDelay. autohide reserves nothing (exclusiveZone 0), like macOS.
@@ -1083,7 +1141,14 @@ menu), light mode, over plain wallpaper:
   white veil of ~0.73 in light mode -> ours 0.72 of the dark glass (it was 0.62). The edge is the same all
   round: a thin light line inside, a thin dark line just outside (glass.rim top / side / bottom 0.2,
   outer 0.3); the light top / bottom + dark sides it had came from Tahoe's Spotlight and read wrong on
-  menus. The Spotlight card (search) shares it: its measured bottom line is the same light line.
+  menus.
+- Spotlight (the field and the card: search.rim; IslandMode.rimLook, latched by Island while the edge
+  fades out) has its own since 2026-12-02 (the user: "why is there a black outline under spotlight and
+  the result panel"): it shared the menus' look, whose dark outer ring drew a black line under the
+  field and the card. Re-measured on Apple's Spotlight render: a light line along the top and bottom
+  (~0.2), a faint dark hairline just inside the sides (half a point, ~40 levels), nothing outside (outer 0).
+  On niri's glass (2026-12-03) the sides went light (search.rim.side white 0.12, bottom 0.35): the
+  hairline read as a dark outline next to Apple's.
 - Control Center (quickSettings.cc.opacity, quickSettings.cc.rim): much clearer than the menus: its pieces
   dim the wallpaper by ~0.1 in light mode -> ours 0.4 (dark mode needs more for white text; no dark
   reference found). Edge: a bright top line (~0.33 over 1 pt) with a glow under it fading over ~4 pt
@@ -1143,11 +1208,50 @@ icon ... almost every 6 times"). Found:
   (BlurKick). Kept: Frost follows a Scale (scaleBy / scaleOrigin, radius too), so the dropdown card,
   Control Center's pieces and the dock's menu are blurred from the start of their pop instead of once
   whole ("drawn way too late").
-- The dock's window is now only as tall as the dock needs (dock.neededHeight: the glass, the magnified
-  icons, an attention hop, the name above; the whole screen only while its menu shows, an icon is dragged
-  or poofs: dock.needsScreen), so its blur no longer sits over the bar's at rest. Bench: 1 in 120 (was
-  2 in 60): rarer at best, not gone (the cause was niri's, above).
+- The dock's window was made only as tall as the dock needed (bench: 1 in 120 vs 2 in 60, rarer at
+  best: the cause was niri's, above); reverted the same day: resizing it broke drags and flashed the
+  icons (see "The dock").
 - bar.search.show is off by default (the user: for the Settings app to offer).
+
+### Liquid glass in the niri fork (2026-12-03)
+The user: "maybe extending is the best way" (niri, not the protocol); then the dock and Spotlight are
+fine-tuned against Apple's look. niri draws a surface's blur region as glass when a layer rule says
+`background-effect { glass true }` (the user's overlay rule does); settings in niri's `blur { glass {
+thickness bezel ior dispersion specular light-angle frost frost-large } }`, FORK.md. The shell changes
+nothing: niri recovers each rounded rect from the region's 1 px rows (Quickshell sends rounded Regions as
+stairs: the dock's "blurry outline" was those stairs blurred).
+- First version (committed to `custom` and installed the same day; the second replaced it there, folded into the same commit, installed 2026-12-03): an edge band pulled outward plus a
+  wide white rim. The user: "it just looks like frutiger aero ... the shader has to bend the content
+  behind and refract the color on the edge ... that bubble like feel".
+- Second version, from the references: Apple's WWDC25 "Meet Liquid Glass" (session 219: glass "bends,
+  shapes, and concentrates light"; bigger elements get "more pronounced lensing and refraction effects,
+  and a softer scattering of light"; highlights "respond to geometry"); kube.io's Liquid Glass study
+  (a convex squircle bezel h = (1 - (1 - x)^4)^(1/4), Snell's law at IOR 1.5, rim light from the normal
+  against a light direction); Apple's apple.com Spotlight / Siri renders (the large panels: heavily
+  blurred, colours stretched along the rim, a thin light line over a slightly darker band, no gloss).
+  The shader traces each pixel's ray through the slab (it lands inward: content wraps round the edge),
+  six wavelengths for the fringes, Fresnel (less through at the rim), light on the rim only (a reflected
+  "glint" made a gloss arc ~10 px inside the corner: the Aero look). Physical thickness had to be 40 for
+  the bending to show (16: ~2 px, invisible). Size scaling in niri: thickness / bezel x sqrt(short side /
+  100), frost from `frost` to `frost-large` between 60 and 240 px.
+- Tested in a nested niri (`niri -c <kdl>` from target/release, run with vblank_mode=0 or it hangs in
+  eglSwapBuffers while its window isn't visible; then `WAYLAND_DISPLAY=wayland-N qs -p <copy>`; niri
+  reloads the .kdl live, but the shader is compiled in: rebuild + restart for shader edits) over a sharp
+  grid and Apple's Spotlight render as wallpapers, captured with ScreencopyView, zoomed side by side with
+  Apple's at the same points. CPU in the nested niri: the same as the blur (+2 %, noise).
+- Shell side tuned on top of it (2026-12-03, the user: "tune the element themselves and their opacity etc
+  to align with the screen I sent you"; their reference: Apple's macOS 27 MacBook Pro hero, Spotlight's
+  "Search or Ask" + the Dock over the ribbon wallpaper, measured at 0.791 px / pt, our copy in a nested
+  niri over that same wallpaper). The Dock IS Liquid Glass, and not clear: inside = 0.62 x outside + 57
+  on every channel (fitted over its whole length), a veil of 0.38 toward #9396ab (dock.glass.color /
+  opacity; it was 0.03 of the dark surface: "clear" came from the iMac's flat wallpaper). Its edge: a
+  line all round, ~+40 levels top and bottom, ~+15 on the ends, a short glow under the top (dock.rim
+  0.3 / 0.3 / 0.2, glow 0.12 over 2). Spotlight's field: solid to ~0.25 of its height, 0.74 at 0.48,
+  0.32 at 0.73, then a floor of ~0.17 to the edge (search.field.fade), a light line at its bottom and
+  no dark side hairline (search.rim side white 0.12, bottom 0.35). Ours after: within 2-3 levels of the
+  fit. Apple's ends lensed more (a wider bright wrap, ~a third of the field's height): niri's defaults
+  went from bezel 16 / thickness 40 to 24 / 56 (compared over a grid at 16, 24, 32: 32's fringes got loud
+  on the dock's ends), in the fork's Liquid glass commit, installed (v26.04-349-g70c4ed1b).
 
 ### Notifications
 - From the island (2026-11-30, notifications.position "center", the user: "make the notification pop from

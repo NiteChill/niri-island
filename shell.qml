@@ -436,8 +436,8 @@ ShellRoot {
         }
     }
 
-    // the dock (surfaces/Dock.qml), at the bottom of the bar's screen: a window as tall as the dock needs
-    // (the whole screen while its menu or a dragged icon needs the room, and the click outside the menu),
+    // the dock (surfaces/Dock.qml), at the bottom of the bar's screen: a window the whole screen tall
+    // (never resized: see Dock.qml; the menu, a dragged icon and the click outside the menu need the room),
     // taking the pointer only where the dock is drawn, ignoring the space windows keep free (it would be
     // laid out under the bar's); dockReserve keeps the dock's height free at the bottom so windows stop
     // above it.
@@ -450,15 +450,12 @@ ShellRoot {
         WlrLayershell.namespace: "quickshell-dock"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
-        // only as tall as the dock needs, except while its menu or a dragged icon needs the whole screen:
-        // a full-screen window put the dock's blur over the bar's (a suspect for the stuck blur, see
-        // CLAUDE.md "The stuck blur")
         anchors {
             bottom: true
             left: true
             right: true
         }
-        implicitHeight: dock.needsScreen && screen ? screen.height : dock.neededHeight
+        implicitHeight: screen ? screen.height : 0
         color: "transparent"
         mask: Region {
             item: dock.zoneItem
@@ -504,6 +501,7 @@ ShellRoot {
         Dock {
             id: dock
             anchors.fill: parent
+            windowTop: dockWindow.screen ? dockWindow.screen.height - dockWindow.height : 0
         }
     }
     // keeps the dock's height free at the bottom of the screen (nothing drawn, takes no clicks)

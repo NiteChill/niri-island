@@ -13,7 +13,9 @@ import "../../widgets"
 // The launcher's grid (SearchMode, nothing typed): a GridView of every app, its header holding the favorites
 // (pinModel: reordered in place, dragged tiles follow the pointer) and the "All apps" title. Coordinates and
 // keys are SearchMode's (gridTop, slotX / slotY, tileAt); `live` = its layer is shown. Moved out of
-// SearchMode on 2026-12-02; its id there is still `grid`.
+// SearchMode on 2026-12-02; its id there is still `grid`. An app (a tile of All apps past
+// search.pins.dragThreshold, a favorite once dragged out of the grid) can be carried to the dock:
+// Activity.appDrag, in the screen's coordinates (this window starts at the screen's top), let go over it = pinned.
 GridView {
     id: grid
     required property var mode
@@ -29,6 +31,16 @@ GridView {
     cellHeight: grid.mode.cellHeight
     cacheBuffer: grid.mode.cellHeight * grid.mode.layout.apps.visibleRows
     model: grid.appModel
+
+    // carrying an app toward the dock (SearchMode.carryApp): `at` = the pointer in this window,
+    // `pressAt` = where it took the tile
+    function carry(entry, at, pressAt) {
+        const look = grid.mode.layout.pins;
+        grid.mode.carryApp(entry.app, at, pressAt.x - (grid.mode.pinTileWidth - look.iconSize) / 2, pressAt.y - look.padding, look.iconSize);
+    }
+    function dropCarried() {
+        grid.mode.dropCarried();
+    }
 
     NumberAnimation {
         id: gridScroll
@@ -110,11 +122,28 @@ GridView {
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
                         cursorShape: fav.dragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                         property point pressGrid: Qt.point(0, 0)
+                        property point pressTile: Qt.point(0, 0)
                         property point grab: Qt.point(0, 0)
+                        // dragged out of the grid: carried to the dock (an app only); back in, a favorite again
+                        property bool carrying: false
                         onPositionChanged: mouse => {
                             const g = mapToItem(pinGrid, mouse.x, mouse.y);
                             if (!pressed || !(mouse.buttons & Qt.LeftButton))
                                 return;
+                            const inGrid = grid.contains(mapToItem(grid, mouse.x, mouse.y));
+                            if (fav.entry.app && (fav.dragging || carrying) && !inGrid) {
+                                fav.dragging = false;
+                                carrying = true;
+                                grid.carry(fav.entry, mapToItem(null, mouse.x, mouse.y), pressTile);
+                                return;
+                            }
+                            if (carrying) {
+                                carrying = false;
+                                Activity.appDrag = null;
+                                fav.dragX = g.x - grab.x;
+                                fav.dragY = g.y - grab.y;
+                                fav.dragging = true;
+                            }
                             if (!fav.dragging && Math.hypot(g.x - pressGrid.x, g.y - pressGrid.y) > grid.mode.layout.pins.dragThreshold) {
                                 fav.dragX = fav.x;
                                 fav.dragY = fav.y;
@@ -130,8 +159,23 @@ GridView {
                                     Sys.Launcher.movePin(grid.mode.pinKindOf(fav.entry), grid.mode.pinIdOf(fav.entry), target - fav.index);
                             }
                         }
-                        onPressed: mouse => pressGrid = mapToItem(pinGrid, mouse.x, mouse.y)
+                        onPressed: mouse => {
+                            pressGrid = mapToItem(pinGrid, mouse.x, mouse.y);
+                            pressTile = Qt.point(mouse.x, mouse.y);
+                        }
+                        onCanceled: if (carrying) {
+                            carrying = false;
+                            Activity.appDrag = null;
+                        }
+                        // the results changed under it (typing, the launcher closing): the carry ends with it
+                        Component.onDestruction: if (carrying)
+                            Activity.appDrag = null
                         onReleased: mouse => {
+                            if (carrying) {
+                                carrying = false;
+                                grid.dropCarried();
+                                return;
+                            }
                             if (fav.dragging) {
                                 // drop: back on the slot grid (the springs carry it into its place)
                                 fav.dragging = false;
@@ -221,7 +265,8 @@ GridView {
             gridHover.selectUnderPointer();
     }
 
-    // an app: a click opens it, a right-click adds it to the favorites (or takes it off)
+    // an app: a click opens it, a right-click adds it to the favorites (or takes it off), a drag carries it
+    // (to the dock: preventStealing, else the grid would take the drag as a scroll)
     delegate: Item {
         id: cell
         required property int index
@@ -235,10 +280,41 @@ GridView {
             entry: cell.entry
             current: cell.tileIndex === grid.mode.tileSelected
         }
-        TapHandler {
+        MouseArea {
+            anchors.fill: parent
+            preventStealing: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onTapped: (point, button) => {
-                if (button === Qt.RightButton) {
+            cursorShape: carrying ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+            property point pressAt: Qt.point(0, 0)
+            property bool carrying: false
+            onPressed: mouse => {
+                pressAt = Qt.point(mouse.x, mouse.y);
+                carrying = false;
+            }
+            onPositionChanged: mouse => {
+                if (!(mouse.buttons & Qt.LeftButton) || !cell.entry.app)
+                    return;
+                if (!carrying && Math.hypot(mouse.x - pressAt.x, mouse.y - pressAt.y) > grid.mode.layout.pins.dragThreshold)
+                    carrying = true;
+                if (carrying)
+                    grid.carry(cell.entry, mapToItem(null, mouse.x, mouse.y), pressAt);
+            }
+            onCanceled: if (carrying) {
+                carrying = false;
+                Activity.appDrag = null;
+            }
+            // the results changed under it (typing, the launcher closing): the carry ends with it
+            Component.onDestruction: if (carrying)
+                Activity.appDrag = null
+            onReleased: mouse => {
+                if (carrying) {
+                    carrying = false;
+                    grid.dropCarried();
+                    return;
+                }
+                if (!containsMouse)
+                    return;
+                if (mouse.button === Qt.RightButton) {
                     grid.mode.tileSelected = cell.tileIndex;
                     grid.mode.togglePinSelected();
                 } else

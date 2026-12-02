@@ -1780,12 +1780,19 @@
             {
               "key": "dock.glass.opacity",
               "label": "Glass tint",
-              "description": "How tinted the glass is: 0 = clear, only the blur behind it; 1 = solid. macOS 27's Dock is clear (measured: the wallpaper reads as bright through it as beside it).",
+              "description": "How strong the glass's veil is (in the glass color): 0 = clear, only the blur behind it; 1 = solid. macOS 27's Dock, measured against the wallpaper beside it: a light grey veil of about 0.38, so a dark wallpaper reads lighter through it and a light one a touch darker.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.03
+              "default": 0.38
+            },
+            {
+              "key": "dock.glass.color",
+              "label": "Glass color",
+              "description": "The color of the glass's veil. macOS 27's Dock lifts what's behind it toward a light, slightly blue grey (measured: #9396ab).",
+              "type": "color",
+              "default": "#9396ab"
             },
             {
               "key": "dock.glass.shadowBlur",
@@ -1994,7 +2001,7 @@
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.34
+              "default": 0.3
             },
             {
               "key": "dock.rim.bottom",
@@ -2004,7 +2011,7 @@
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.45
+              "default": 0.3
             },
             {
               "key": "dock.rim.sideColor",
@@ -2021,7 +2028,7 @@
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.04
+              "default": 0.2
             },
             {
               "key": "dock.rim.edgeReach",
@@ -2059,7 +2066,7 @@
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.0
+              "default": 0.12
             },
             {
               "key": "dock.rim.glowReach",
@@ -2071,7 +2078,7 @@
               "step": 1,
               "unit": "px",
               "advanced": true,
-              "default": 4
+              "default": 2
             }
           ]
         },
@@ -2516,17 +2523,17 @@
             },
             {
               "key": "dock.menu.keepText",
-              "label": "Keep in Dock",
-              "description": "The menu row that keeps a running app in the dock.",
+              "label": "Pin to Dock",
+              "description": "The menu row that pins an app to the dock (it stays there when it isn't running). Only this row, or dragging an app from the launcher onto the dock, pins an app.",
               "type": "string",
-              "default": "Keep in Dock"
+              "default": "Pin to Dock"
             },
             {
               "key": "dock.menu.removeText",
-              "label": "Remove from Dock",
-              "description": "The menu row that removes an app from the dock.",
+              "label": "Unpin from Dock",
+              "description": "The menu row that unpins an app from the dock (a running app stays until it quits).",
               "type": "string",
-              "default": "Remove from Dock"
+              "default": "Unpin from Dock"
             },
             {
               "key": "dock.menu.openText",
@@ -7969,28 +7976,40 @@
             {
               "key": "search.field.fade",
               "label": "Field fade",
-              "description": "How the search field (the notch while searching) fades from solid black to glass down its height: at each of `positions` (0 = its top, 1 = its bottom; up to 8) the fill's opacity in `opacities`. Measured on Apple's Spotlight field (its opacity against the screen beside it, row by row): solid where the camera is, 0.87 halfway, then a long fade to about 0.12 at the bottom.",
+              "description": "How the search field (the notch while searching) fades from solid black to glass down its height: at each of `positions` (0 = its top, 1 = its bottom; up to 8) the fill's opacity in `opacities`. Measured on Apple's Spotlight field (apple.com's MacBook Pro render, its opacity against the screen beside it, row by row): solid where the camera is, still 0.88 halfway and 0.55 at 72 %, then clearing to almost nothing at its bottom edge.",
               "type": "object",
               "default": {
                 "positions": [
                   0,
-                  0.35,
-                  0.5,
-                  0.63,
-                  0.7,
-                  0.77,
-                  0.88,
+                  0.22,
+                  0.3,
+                  0.36,
+                  0.42,
+                  0.48,
+                  0.55,
+                  0.61,
+                  0.67,
+                  0.73,
+                  0.79,
+                  0.85,
+                  0.91,
                   1
                 ],
                 "opacities": [
                   1,
-                  0.97,
-                  0.87,
-                  0.66,
-                  0.42,
+                  0.99,
+                  0.96,
+                  0.91,
+                  0.83,
+                  0.74,
+                  0.64,
+                  0.52,
+                  0.43,
+                  0.32,
+                  0.25,
                   0.2,
-                  0.11,
-                  0.12
+                  0.17,
+                  0.17
                 ]
               },
               "advanced": true
@@ -8831,7 +8850,18 @@
             {
               "key": "search.panel.tintTop",
               "label": "Card darkness (top)",
-              "description": "How dark the results card is at its very top, over the blurred screen behind it (Apple's: a faint shade, gone within a fifth of the card). 1 = solid black.",
+              "description": "How dark the results card is at its very top, over the blurred screen behind it. Apple's card darkens what's behind it by about a third, evenly from its top to past its middle (no extra shade at the top). Measured 2026-12-02 on apple.com's MacBook Pro Spotlight render (/macbook-pro/proled-xdr-display/, spotlight__6uaq6qqra0i2), against the screen beside it. 1 = solid black.",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.05,
+              "unit": "×",
+              "default": 0.34
+            },
+            {
+              "key": "search.panel.tintMiddle",
+              "label": "Card darkness (middle)",
+              "description": "How dark the results card is at Card clears by: Apple's keeps about the top's darkness to past its middle.",
               "type": "number",
               "min": 0,
               "max": 1,
@@ -8840,49 +8870,38 @@
               "default": 0.32
             },
             {
-              "key": "search.panel.tintMiddle",
-              "label": "Card darkness (middle)",
-              "description": "How dark the results card is once the top's shade has faded (Card clears by).",
-              "type": "number",
-              "min": 0,
-              "max": 1,
-              "step": 0.05,
-              "unit": "×",
-              "default": 0.1
-            },
-            {
               "key": "search.panel.tintMiddleAt",
               "label": "Card clears by",
-              "description": "How far down the results card (a share of its height) the top's shade has faded to the middle's: Apple's card is clear glass almost at once.",
+              "description": "How far down the results card (a share of its height) it keeps the middle's darkness before clearing toward the bottom's. Apple's clears over its bottom third.",
               "type": "number",
               "min": 0.01,
               "max": 0.99,
               "step": 0.01,
               "unit": "",
-              "default": 0.18,
+              "default": 0.6,
               "advanced": true
             },
             {
               "key": "search.panel.tintBottom",
               "label": "Card darkness (bottom)",
-              "description": "How dark the results card is at its bottom.",
+              "description": "How dark the results card is at its bottom: Apple's is almost clear glass there.",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.05,
               "unit": "×",
-              "default": 0.08
+              "default": 0.06
             },
             {
               "key": "search.panel.lift",
               "label": "Card light veil",
-              "description": "A light veil over the results card: Apple's reads lighter than the screen beside it. 0 = none.",
+              "description": "A light veil over the results card (Apple's lifts a dark screen behind it by about 14 levels of 255, then darkens). 0 = none.",
               "type": "number",
               "min": 0,
               "max": 0.5,
               "step": 0.01,
               "unit": "×",
-              "default": 0.05
+              "default": 0.06
             },
             {
               "key": "search.panel.secondaryOpacity",
@@ -8941,6 +8960,118 @@
               "unit": "",
               "default": 0.6,
               "advanced": true
+            }
+          ]
+        },
+        {
+          "id": "rim",
+          "title": "Glass edge",
+          "description": "The edge of the search field and the results card, measured on Apple's Spotlight: a light line along the top and bottom, a faint dark hairline down the sides, nothing outside.",
+          "settings": [
+            {
+              "key": "search.rim.width",
+              "label": "Edge width",
+              "description": "The line along the edges of the search field and the results card (Liquid Glass catching the light). 0 = none.",
+              "type": "integer",
+              "min": 0,
+              "max": 4,
+              "step": 0.5,
+              "unit": "px",
+              "default": 1
+            },
+            {
+              "key": "search.rim.topColor",
+              "label": "Top and bottom color",
+              "description": "The edge's color along the top and bottom.",
+              "type": "color",
+              "default": "#ffffff"
+            },
+            {
+              "key": "search.rim.top",
+              "label": "Top strength",
+              "description": "How bright the edge is along the top. Measured on Apple's Spotlight render (apple.com's MacBook Pro page): a light line, about 0.2.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.2
+            },
+            {
+              "key": "search.rim.bottom",
+              "label": "Bottom strength",
+              "description": "How bright the edge is along the bottom: the same light line on Apple's Spotlight (about 0.2).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.35
+            },
+            {
+              "key": "search.rim.sideColor",
+              "label": "Side color",
+              "description": "The edge's color down the sides: dark on Apple's Spotlight.",
+              "type": "color",
+              "default": "#ffffff"
+            },
+            {
+              "key": "search.rim.side",
+              "label": "Side strength",
+              "description": "How strong the edge is down the sides. Apple's Spotlight has a faint dark hairline there (half a point, about 40 levels darker): about 0.15 over our one-pixel line.",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.12
+            },
+            {
+              "key": "search.rim.edgeReach",
+              "label": "Fade",
+              "description": "How far from the top and bottom the edge fades to its side strength, as a share of the height.",
+              "type": "number",
+              "min": 0.0,
+              "max": 0.5,
+              "step": 0.01,
+              "advanced": true,
+              "default": 0.25
+            },
+            {
+              "key": "search.rim.outerColor",
+              "label": "Outer line color",
+              "description": "A thin line just outside the edge.",
+              "type": "color",
+              "default": "#000000"
+            },
+            {
+              "key": "search.rim.outer",
+              "label": "Outer line strength",
+              "description": "How dark the thin line just outside the edge is. 0 = none: Apple's Spotlight has none (the menus' dark outer line drew a black outline under the field and the card).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.0
+            },
+            {
+              "key": "search.rim.glow",
+              "label": "Top glow",
+              "description": "A soft light under the top edge. 0 = none (Apple's Spotlight has none).",
+              "type": "number",
+              "min": 0.0,
+              "max": 1.0,
+              "step": 0.01,
+              "default": 0.0
+            },
+            {
+              "key": "search.rim.glowReach",
+              "label": "Top glow reach",
+              "description": "How far down the top glow fades out.",
+              "type": "integer",
+              "min": 0,
+              "max": 40,
+              "step": 1,
+              "unit": "px",
+              "advanced": true,
+              "default": 4
             }
           ]
         },

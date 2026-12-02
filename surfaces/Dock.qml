@@ -18,9 +18,10 @@ import "../widgets"
 //    point under the pointer stays under it (the growth left of it goes left, the rest right)
 //  - a click: the app's last window comes forward, or it launches and bounces until its window shows;
 //    middle click = a new window; a right click or a long press = its menu (DockMenu)
-//  - drag an icon along the dock to move it (a running app dropped among the kept ones is kept); drag a
-//    kept one up out of the dock ("Remove" above it) and let go: it's removed (a running app stays, in the
-//    running part); files dropped on the Trash go to the trash
+//  - drag an icon along the dock to move it (only moved: "Pin to Dock" in its menu keeps it); drag a kept
+//    one up out of the dock ("Remove" above it) and let go: it's unpinned (a running app stays where it
+//    is until it quits); an app carried from the launcher (Activity.appDrag) opens a hole where it would
+//    land, and let go there it's pinned; files dropped on the Trash go to the trash
 //  - a running dot under each running app; a hop to say an app wants attention (a window marked urgent)
 //  - hidden: slides down off the screen over a fullscreen window (dock.hideInFullscreen) or always
 //    (dock.autohide); resting the pointer on the screen's bottom edge brings it back (dock.reveal.*)
@@ -41,10 +42,12 @@ Item {
     readonly property real corner: Config.corner("dock", barHeight)
     // what the dock keeps free at the bottom of the screen (shell.qml's exclusiveZone)
     readonly property real reserved: look.autohide ? 0 : barHeight + look.margin
-    // its window's height (shell.qml): at rest, the glass, the magnified icons, an attention hop and the
-    // name above them; the whole screen while the menu shows, an icon is dragged or poofs away
-    readonly property real neededHeight: Math.ceil(look.margin + look.padding + big + look.bounce.attentionHeight + look.label.gap + look.label.height)
-    readonly property bool needsScreen: menu.shown > 0 || dragKey !== "" || Object.keys(poofs).length > 0
+    // its window is the whole screen tall, always (shell.qml), and never resizes: a resize showed a frame
+    // of the icons near the screen's top (the buffer drawn at the new size, placed where the old one was),
+    // and a resize during a press moved a dragged icon a screen's height up (niri keeps the pointer's
+    // coordinates relative to where the window was at the press)
+    // the window's top in the screen (shell.qml): the launcher's drag comes in screen coordinates
+    property real windowTop: 0
 
     // ---- hiding: over a fullscreen window, or always (autohide); back from the bottom edge ----
     readonly property bool autoHide: look.autohide || (look.hideInFullscreen && Sys.Niri.fullscreen)
@@ -221,11 +224,11 @@ Item {
         const b = base, g = look.gap;
         const slots = [];
         for (const r of rows) {
-            if (r.key === dragKey || poofs[r.key])
+            if (r.key === dragKey || r.key === extKey || poofs[r.key])
                 continue;
             slots.push({ "key": r.key, "f": grows[r.key] === undefined ? 1 : grows[r.key] });
         }
-        if (dragKey !== "" && !dragOutside)
+        if ((dragKey !== "" && !dragOutside) || extKey !== "")
             slots.splice(Math.min(holeIndex, slots.length), 0, { "key": "", "f": 1 });
         if (look.trash.show) {
             slots.push({ "sep": true });
@@ -292,10 +295,37 @@ Item {
     property real grabY: 0
     property real dragSize: 0
     property int holeIndex: 0
+    property bool releasing: false
     // dragged up out of the dock (a kept icon only): let go = removed
     property bool dragOutside: false
+    // the glass's ends and the separator as drawn: they glide with the icons (a hole opening or closing
+    // widens / narrows the glass at the icons' pace, its blur with it), else follow the layout at once
+    property real glassX: layout.bgX
+    property real glassW: layout.bgW
+    property real shownSepX: layout.sepX
+    Behavior on glassX {
+        enabled: dock.glide
+        SpringAnimation {
+            spring: Config.spring(dock.look.drag.glide).spring
+            damping: Config.spring(dock.look.drag.glide).damping
+        }
+    }
+    Behavior on glassW {
+        enabled: dock.glide
+        SpringAnimation {
+            spring: Config.spring(dock.look.drag.glide).spring
+            damping: Config.spring(dock.look.drag.glide).damping
+        }
+    }
+    Behavior on shownSepX {
+        enabled: dock.glide
+        SpringAnimation {
+            spring: Config.spring(dock.look.drag.glide).spring
+            damping: Config.spring(dock.look.drag.glide).damping
+        }
+    }
     // the icons glide to their new places (a drop, a reorder), not while they follow magnification
-    readonly property bool glide: dragKey !== "" || glideTimer.running
+    readonly property bool glide: dragKey !== "" || extKey !== "" || glideTimer.running
     Timer {
         id: glideTimer
         interval: dock.look.drag.glideTime
@@ -305,6 +335,11 @@ Item {
         dragSize = size;
         grabX = gx;
         grabY = gy;
+        // the hole opens where the icon already is, BEFORE dragKey opens it: the glide turns on in that
+        // same change (and a Behavior enabled in its own change snaps), so a hole left from the last drag
+        // threw every icon between there and here one slot over for a frame ("it snaps to n+1")
+        holeIndex = Math.max(0, rows.filter(r => !poofs[r.key]).findIndex(r => r.key === key));
+        dragOutside = false;
         dragKey = key;
         menu.open = false;
     }
@@ -313,8 +348,8 @@ Item {
         dragY = y;
         px = x;
         dragOutside = dragPinned && y < barBottom - barHeight - look.drag.removeDistance;
-        const count = rows.filter(r => r.key !== dragKey && !poofs[r.key]).length;
-        holeIndex = Math.max(0, Math.min(count, Math.floor((x - layout.left0 + look.gap / 2) / pitch)));
+        // the hole follows the icon's centre, not the pointer (grabbed by its edge, it landed a slot off)
+        holeIndex = _holeAt(x - grabX + dragSize / 2, dragKey);
     }
     function endDrag() {
         const key = dragKey;
@@ -328,14 +363,78 @@ Item {
             Sys.Dock.unpin(key);
             return;
         }
-        // its place among the kept ones (the kept ones come first)
-        const kept = Sys.Dock.items.filter(i => i.pinned && i.key !== key).length;
-        const at = holeIndex;
+        // moved, not kept. `releasing` turns the glide on before the icon stops following the pointer: it
+        // springs from where it was let go into its slot (enabling it in the same change snapped it there)
+        const at = _orderAt(holeIndex, key);
+        releasing = true;
         dragKey = "";
-        if (dragPinned)
-            Sys.Dock.movePin(key, Math.min(at, kept));
-        else if (at <= kept)
+        Sys.Dock.move(key, at);
+        releasing = false;
+    }
+    // a hole (counted among the tiles laid out) as an index among Sys.Dock's apps: tiles still shrinking
+    // out of the dock are laid out but no longer in its order
+    function _orderAt(hole, skip) {
+        const laid = rows.filter(r => r.key !== skip && !poofs[r.key]);
+        return laid.slice(0, hole).filter(r => !r.leaving).length;
+    }
+    function _holeAt(x, skip) {
+        const count = rows.filter(r => r.key !== skip && !poofs[r.key]).length;
+        return Math.max(0, Math.min(count, Math.floor((x - layout.left0 + look.gap / 2) / pitch)));
+    }
+
+    // ---- an app carried from the launcher (Activity.appDrag, in screen coordinates) ----
+    // extKey = the app while it's over the dock (its hole shows; its own icon, if it's in the dock, steps
+    // out of the row like a dragged one); over = no higher than dock.drag.removeDistance above the glass,
+    // and no further than an icon past its ends
+    property string extKey: ""
+    // the app just let go over the dock, and where (its tile starts there, then glides to its slot)
+    property string landKey: ""
+    property rect landAt: Qt.rect(0, 0, 0, 0)
+    property bool landJump: false
+    function _extMoved() {
+        const d = Activity.appDrag;
+        if (!d || shownLevel <= 0 || dragKey !== "") {
+            if (extKey !== "")
+                glideTimer.restart();
+            extKey = "";
+            return;
+        }
+        const y = d.y - windowTop;
+        const t = layout;
+        const over = y >= barBottom - barHeight - look.drag.removeDistance && d.x >= t.bgX - pitch && d.x <= t.bgX + t.bgW + pitch;
+        if (!over) {
+            if (extKey !== "")
+                glideTimer.restart();
+            extKey = "";
+            return;
+        }
+        holeIndex = _holeAt(d.x - carriedIcon.gx * base / d.size + base / 2, d.key);
+        // the glide on BEFORE the hole opens: enabled in the same change, the glass snapped wide
+        if (extKey === "")
+            glideTimer.restart();
+        extKey = d.key;
+    }
+    Connections {
+        target: Activity
+        function onAppDragChanged() {
+            dock._extMoved();
+        }
+        function onAppDropped(key) {
+            if (dock.extKey !== key)
+                return;
+            const at = dock._orderAt(dock.holeIndex, key);
+            glideTimer.restart();
+            // its tile (new, or the one waiting hidden in the hole) starts where the carried icon was let
+            // go, full size, and springs into its slot: no vanishing, no growing in from nothing
+            // (a tile already in the dock jumps there unanimated: `landJump` turns its glide off first)
+            dock.landJump = true;
+            dock.landAt = Qt.rect(carriedIcon.x, carriedIcon.y, carriedIcon.width, carriedIcon.height);
+            dock.landKey = key;
+            dock.landJump = false;
+            dock.extKey = "";
             Sys.Dock.pin(key, at);
+            Qt.callLater(() => dock.landKey = "");
+        }
     }
 
     // ---- the menu ----
@@ -441,7 +540,7 @@ Item {
     readonly property Item outsideItem: outside
     readonly property rect menuRect: menu.open ? menu.card : Qt.rect(0, 0, 0, 0)
     // what niri blurs: the glass, the name above an icon, the menu (shell.qml's blurRegion)
-    readonly property rect glassRect: Qt.rect(layout.bgX, barBottom - barHeight + hideShift, layout.bgW, barHeight)
+    readonly property rect glassRect: Qt.rect(glassX, barBottom - barHeight + hideShift, glassW, barHeight)
     readonly property rect labelRect: label.opacity > Config.panel.blur.showAbove ? Qt.rect(label.x, label.y, label.width, label.height) : Qt.rect(0, 0, 0, 0)
     readonly property real menuCardHeight: menu.cardHeight
     readonly property real menuPopScale: menu.popScale
@@ -460,9 +559,9 @@ Item {
         // the glass
         Item {
             id: glass
-            x: dock.layout.bgX
+            x: dock.glassX
             y: dock.barBottom - dock.barHeight
-            width: dock.layout.bgW
+            width: dock.glassW
             height: dock.barHeight
             RectangularShadow {
                 anchors.fill: parent
@@ -474,7 +573,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: dock.corner
-                color: Qt.alpha(Config.theme.surface, Config.panel.blur.enabled ? dock.look.glass.opacity : 1)
+                color: Qt.alpha(dock.look.glass.color, Config.panel.blur.enabled ? dock.look.glass.opacity : 1)
             }
             // the icons' reflections, in the glass under them, fading out downwards
             Item {
@@ -515,7 +614,7 @@ Item {
         // the line between the apps and the Trash
         Rectangle {
             visible: dock.look.trash.show
-            x: dock.layout.sepX - width / 2
+            x: dock.shownSepX - width / 2
             width: dock.look.separator.width
             height: dock.look.separator.height
             y: dock.barBottom - dock.barHeight / 2 - height / 2
@@ -536,8 +635,12 @@ Item {
                 required property bool urgent
                 required property bool leaving
 
-                readonly property var slot: dock.layout.tiles[key] || null
+                // carried in from the launcher while it's already in the dock: hidden, waiting in the hole
+                readonly property bool carried: dock.extKey === key
+                readonly property var slot: dock.layout.tiles[carried ? "" : key] || null
                 readonly property bool dragged: dock.dragKey === key
+                readonly property bool landing: dock.landKey === key
+                visible: !carried
                 readonly property bool poofing: dock.poofs[key] === true
                 property real grow: 1
                 property real poof: 0
@@ -554,21 +657,28 @@ Item {
                 dotY: dock.barBottom - dock.look.indicator.bottom - y
                 z: dragged || poofing ? 1 : 0
 
-                width: dragged ? dock.dragSize : poofing ? dock.dragSize : slot ? slot.s : dock.base * grow
+                width: landing ? dock.landAt.width : dragged ? dock.dragSize : poofing ? dock.dragSize : slot ? slot.s : dock.base * grow
                 height: width
-                x: dragged ? dock.dragX - dock.grabX : poofing ? poofAt.x : slot ? slot.x : 0
-                y: dragged ? dock.dragY - dock.grabY : poofing ? poofAt.y : dock.iconLine - height
+                x: landing ? dock.landAt.x : dragged ? dock.dragX - dock.grabX : poofing ? poofAt.x : slot ? slot.x : 0
+                y: landing ? dock.landAt.y : dragged ? dock.dragY - dock.grabY : poofing ? poofAt.y : dock.iconLine - height
                 opacity: poofing ? 1 - poof : leaving ? grow : 1
                 scale: 1 + (dock.look.drag.poofScale - 1) * poof
                 Behavior on x {
-                    enabled: dock.glide && !tile.dragged
+                    enabled: dock.glide && (!tile.dragged || dock.releasing) && !dock.landJump
                     SpringAnimation {
                         spring: Config.spring(dock.look.drag.glide).spring
                         damping: Config.spring(dock.look.drag.glide).damping
                     }
                 }
                 Behavior on y {
-                    enabled: dock.glide && !tile.dragged
+                    enabled: dock.glide && (!tile.dragged || dock.releasing) && !dock.landJump
+                    SpringAnimation {
+                        spring: Config.spring(dock.look.drag.glide).spring
+                        damping: Config.spring(dock.look.drag.glide).damping
+                    }
+                }
+                Behavior on width {
+                    enabled: dock.glide && (!tile.dragged || dock.releasing) && !dock.landJump && !tile.poofing
                     SpringAnimation {
                         spring: Config.spring(dock.look.drag.glide).spring
                         damping: Config.spring(dock.look.drag.glide).damping
@@ -620,7 +730,7 @@ Item {
                     poofAnim.restart();
                 }
                 Component.onCompleted: {
-                    if (dock.settled) {
+                    if (dock.settled && !landing) {
                         grow = 0;
                         growIn.restart();
                     }
@@ -789,6 +899,91 @@ Item {
                 font.pixelSize: dock.look.label.size
             }
         }
+    }
+
+    // an app carried from the launcher (Activity.appDrag): its icon follows the pointer. Drawn here, not in
+    // the bar's window: that one ends above the dock's reserved space, and the icon vanished over the dock
+    // It grows to the dock's icon size over the dock, the pointer staying at the same spot inside it.
+    Image {
+        id: carriedIcon
+        readonly property var carried: Activity.appDrag
+        property real size: 0
+        property bool picked: false
+        // where the pointer holds the icon, in the launcher icon's units: the press point when it was
+        // on the icon; pressed elsewhere (a result row's name), the icon glides in under the pointer,
+        // centred on it, instead of trailing at the row's left
+        property real gx: 0
+        property real gy: 0
+        // a new carry starts at the launcher's size at once; over / off the dock it eases between the two
+        function _aim() {
+            if (!carried) {
+                picked = false;
+                grabAnim.stop();
+                return;
+            }
+            const want = dock.extKey !== "" ? dock.base : carried.size;
+            if (!picked) {
+                picked = true;
+                sizeAnim.stop();
+                size = want;
+                gx = carried.grabX;
+                gy = carried.grabY;
+                const s = carried.size;
+                if (gx < 0 || gx > s || gy < 0 || gy > s) {
+                    gxAnim.to = s / 2;
+                    gyAnim.to = s / 2;
+                    grabAnim.restart();
+                }
+            } else if (sizeAnim.to !== want || !sizeAnim.running && size !== want) {
+                sizeAnim.to = want;
+                sizeAnim.restart();
+            }
+        }
+        onCarriedChanged: _aim()
+        Connections {
+            target: dock
+            function onExtKeyChanged() {
+                carriedIcon._aim();
+            }
+        }
+        NumberAnimation {
+            id: sizeAnim
+            target: carriedIcon
+            property: "size"
+            duration: dock.look.appear.duration
+            easing.type: Easing.OutCubic
+        }
+        ParallelAnimation {
+            id: grabAnim
+            NumberAnimation {
+                id: gxAnim
+                target: carriedIcon
+                property: "gx"
+                duration: dock.look.appear.duration
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                id: gyAnim
+                target: carriedIcon
+                property: "gy"
+                duration: dock.look.appear.duration
+                easing.type: Easing.OutCubic
+            }
+        }
+        readonly property real k: carried ? size / Math.max(1, carried.size) : 1
+        visible: carried !== null
+        z: 2
+        x: carried ? carried.x - gx * k : 0
+        y: carried ? carried.y - gy * k - dock.windowTop : 0
+        width: size
+        height: width
+        source: carried ? carried.icon : ""
+        // decoded once at the largest it's drawn (the dock's magnified size, or the launcher's if bigger),
+        // in device pixels: bound to its animated width it was decoded again on every frame of its growing
+        readonly property real decodeSize: Math.ceil(Math.max(dock.big, carried ? carried.size : 0) * (Window.window ? Window.window.devicePixelRatio : 1))
+        sourceSize.width: decodeSize
+        sourceSize.height: decodeSize
+        fillMode: Image.PreserveAspectFit
     }
 
     DockMenu {

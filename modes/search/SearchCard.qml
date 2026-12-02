@@ -411,6 +411,8 @@ Item {
                 height: pane.bodyHeight
                 radius: pane.bodyCorner
                 opacity: pane.tintShown
+                // Spotlight's own edge (search.rim): no dark ring outside, unlike the menus'
+                look: Config.search.rim
             }
 
             // the content, at its place in the pane, cut to the body while it splits

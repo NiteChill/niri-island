@@ -50,6 +50,7 @@ IslandMode {
     // the field is a full pill (Apple's: measured, its ends are half circles)
     pill: layout.fieldPill
     glassRim: true
+    rimLook: Config.search.rim
     // keyboard-driven: stays open until Escape / an action, even when the mouse leaves
     autoClose: false
     keyTarget: content.input
@@ -469,6 +470,28 @@ IslandMode {
     function activate(i, fromKey, reveal) {
         activateResult(results[i], fromKey, reveal);
     }
+    // an app carried toward the dock (a tile of the grid, a result row): Activity.appDrag, in the screen's
+    // coordinates (the bar's window starts at the screen's top; the press keeps the pointer there, even
+    // past its bottom edge, over the dock). `at` = the pointer in the window, grabX /
+    // grabY = the pointer in the icon, `size` = the icon's size; let go over the dock = pinned there
+    function carryApp(app, at, grabX, grabY, size) {
+        Activity.appDrag = {
+            "key": app.id,
+            "icon": Sys.Launcher.appIcon(app.icon) || Quickshell.iconPath(app.icon, "application-x-executable"),
+            "size": size,
+            "x": at.x,
+            "y": at.y,
+            "grabX": grabX,
+            "grabY": grabY
+        };
+    }
+    function dropCarried() {
+        const d = Activity.appDrag;
+        if (d)
+            Activity.appDropped(d.key);
+        Activity.appDrag = null;
+    }
+
     function activateResult(r, fromKey, reveal) {
         if (!r)
             return;

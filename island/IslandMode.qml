@@ -45,6 +45,8 @@ Item {
     property bool pill: false
     // the island gets a glass edge while this mode is active (widgets/GlassRim: Apple's Spotlight field)
     property bool glassRim: false
+    // that edge's look (widgets/GlassRim): the menus' glass.rim unless the mode has its own
+    property var rimLook: Config.glass.rim
 
     // ---- keyboard ----
     // item that gets keyboard focus while this mode is open (null = the mode doesn't use the keyboard).

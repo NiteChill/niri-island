@@ -27,7 +27,9 @@ Singleton {
 
     // apps launched from the dock and not showing a window yet: { key: Date.now() at the click }
     property var _launching: ({})
-    // running apps not pinned, in the order they came
+    // the order the dock shows its apps in: the pins and the running apps, mixed (a drag along the dock
+    // moves an app without keeping it: a running app can sit among the kept ones until it quits). The
+    // pins' own order (saved) follows it
     property var _order: []
 
     // an app id from niri ("org.gnome.Nautilus", "zen") -> its desktop entry (cached; null = none)
@@ -83,10 +85,26 @@ Singleton {
             }
         if (changedLaunch)
             _launching = launching;
-        // running, not pinned: keep the order they came in
-        let order = _order.filter(k => byKey[k] && !pins.includes(k));
+        // the shown order: kept (installed) or running apps, as last arranged; a new pin goes after the
+        // pin before it in `pins` (at startup: the pins in their order), a new running app at the end
+        const shown = k => byKey[k] || (pins.includes(k) && DesktopEntries.byId(k));
+        let order = _order.filter(shown);
+        for (let i = 0; i < pins.length; i++) {
+            const k = pins[i];
+            if (order.includes(k) || !shown(k))
+                continue;
+            let at = 0;
+            for (let j = i - 1; j >= 0; j--) {
+                const o = order.indexOf(pins[j]);
+                if (o >= 0) {
+                    at = o + 1;
+                    break;
+                }
+            }
+            order.splice(at, 0, k);
+        }
         for (const k in byKey)
-            if (!pins.includes(k) && !order.includes(k))
+            if (!order.includes(k))
                 order.push(k);
         _order = order;
 
@@ -106,7 +124,7 @@ Singleton {
                 "windows": wins.map(w => w.id)
             };
         };
-        const list = pins.filter(k => DesktopEntries.byId(k)).map(k => make(k, true)).concat(order.map(k => make(k, false)));
+        const list = order.map(k => make(k, pins.includes(k)));
         const sig = JSON.stringify(list);
         if (sig !== _itemsSignature) {
             _itemsSignature = sig;
@@ -174,31 +192,50 @@ Singleton {
             Desktop.run(Config.dock.quitCommand.map(a => a.replace("{id}", String(id))));
     }
 
-    // ---- pins ----
+    // ---- pins and order ----
     function isPinned(key) {
         return pins.includes(key);
     }
-    // keep an app, at `at` among the kept ones shown (pins of apps not installed are skipped in the count;
-    // undefined = at the end)
-    function pin(key, at) {
-        if (key.startsWith("window:"))
-            return;
-        const rest = pins.filter(k => k !== key);
-        const shown = rest.filter(k => DesktopEntries.byId(k));
-        let i = rest.length;
-        if (at !== undefined && at < shown.length)
-            i = rest.indexOf(shown[Math.max(0, at)]);
-        rest.splice(i, 0, key);
-        if (JSON.stringify(rest) !== JSON.stringify(pins))
-            _setPins(rest);
+    // move an app to `to` in the dock (an index among the other apps shown; undefined = where it is). It
+    // isn't kept by this: only pin() keeps
+    function move(key, to) {
+        const rest = _order.filter(k => k !== key);
+        if (to === undefined) {
+            if (_order.includes(key))
+                return;
+            to = rest.length;
+        }
+        rest.splice(Math.max(0, Math.min(rest.length, to)), 0, key);
+        _order = rest;
+        _syncPins(pins);
+        _rebuild();
     }
+    // keep an app in the dock (at `to` among the apps shown; undefined = where it is, or at the end)
+    function pin(key, to) {
+        if (key.startsWith("window:") || !DesktopEntries.byId(key))
+            return;
+        const next = pins.includes(key) ? pins : pins.concat([key]);
+        if (to !== undefined || !_order.includes(key)) {
+            const rest = _order.filter(k => k !== key);
+            const at = to === undefined ? rest.length : Math.max(0, Math.min(rest.length, to));
+            rest.splice(at, 0, key);
+            _order = rest;
+        }
+        _syncPins(next);
+        _rebuild();
+    }
+    // stop keeping it: a running app stays where it is until it quits
     function unpin(key) {
         if (pins.includes(key))
             _setPins(pins.filter(k => k !== key));
     }
-    // move a kept app to `to` among the kept ones shown
-    function movePin(key, to) {
-        pin(key, to);
+    // the pins laid out in the shown order (pins not shown, apps not installed, keep their place)
+    function _syncPins(next) {
+        const shownPins = _order.filter(k => next.includes(k));
+        let n = 0;
+        const out = next.map(k => shownPins.includes(k) ? shownPins[n++] : k);
+        if (JSON.stringify(out) !== JSON.stringify(pins))
+            _setPins(out);
     }
     function _setPins(next) {
         pins = next;

@@ -65,6 +65,11 @@ Singleton {
     // a picture is being dragged out (PictureCarousel.dragOut): what's open stays open and the
     // click-outside layer steps aside, so the drop reaches the window under the pointer
     property bool draggingOut: false
+    // an app carried from the launcher toward the dock (SearchGrid): { key (desktop id), icon, size, x, y
+    // (the pointer, in the screen), grabX, grabY (the pointer in the icon) }, null = none. The dock
+    // draws it and opens a hole where it would land; appDropped (before it goes null) = let go
+    property var appDrag: null
+    signal appDropped(string key)
     // the shown activity hit its limit (volume at max, brightness at min...): sliders bounce
     signal bumped(string kind, int direction)
 

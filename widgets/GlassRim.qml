@@ -4,10 +4,11 @@ import QtQuick.Shapes
 import "../services"
 
 // The edge of a glass surface, like Apple's Liquid Glass: light caught by the rim, the specular part of the
-// material. Measured on macOS's own surfaces (2026-12-02): menus and Spotlight have a thin light line inside
-// their outline, the same all round, and a thin dark line just outside it (glass.rim); Control Center's
+// material. Measured on macOS's own surfaces (2026-12-02): menus have a thin light line inside
+// their outline, the same all round, and a thin dark line just outside it (glass.rim); Spotlight a light
+// top / bottom line (brighter at the bottom), faint light sides, nothing outside (search.rim); Control Center's
 // pieces a bright top line with a soft glow under it, a softer bottom line, faint sides
-// (quickSettings.cc.rim); the Dock a light line, brightest at the bottom (dock.rim).
+// (quickSettings.cc.rim); the Dock a light line all round with a short glow under the top (dock.rim).
 // Drawn as:
 //  - a ring `width` thick inside the surface's outline (the same continuous corners), filled with a
 //    vertical gradient: `top` at the top, `side` from edgeReach down to 1 - edgeReach, `bottom` at the

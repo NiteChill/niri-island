@@ -261,11 +261,45 @@ ListView {
             }
         }
 
-        // left: open; right: pin / unpin
-        TapHandler {
+        // left: open; right: pin / unpin; an app dragged past search.pins.dragThreshold is carried toward
+        // the dock (SearchMode.carryApp; preventStealing: the list would take the drag as a scroll)
+        MouseArea {
+            anchors.fill: parent
+            preventStealing: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onTapped: (point, button) => {
-                if (button === Qt.RightButton) {
+            cursorShape: carrying ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+            property point pressAt: Qt.point(0, 0)
+            property bool carrying: false
+            onPressed: mouse => {
+                pressAt = Qt.point(mouse.x, mouse.y);
+                carrying = false;
+            }
+            onPositionChanged: mouse => {
+                if (!(mouse.buttons & Qt.LeftButton) || !row.modelData.app)
+                    return;
+                if (!carrying && Math.hypot(mouse.x - pressAt.x, mouse.y - pressAt.y) > view.mode.layout.pins.dragThreshold)
+                    carrying = true;
+                if (carrying) {
+                    const grab = mapToItem(iconBox, pressAt.x, pressAt.y);
+                    view.mode.carryApp(row.modelData.app, mapToItem(null, mouse.x, mouse.y), grab.x, grab.y, iconBox.width);
+                }
+            }
+            onCanceled: if (carrying) {
+                carrying = false;
+                Activity.appDrag = null;
+            }
+            // the results changed under it (typing, the launcher closing): the carry ends with it
+            Component.onDestruction: if (carrying)
+                Activity.appDrag = null
+            onReleased: mouse => {
+                if (carrying) {
+                    carrying = false;
+                    view.mode.dropCarried();
+                    return;
+                }
+                if (!containsMouse)
+                    return;
+                if (mouse.button === Qt.RightButton) {
                     view.mode.selected = row.index;
                     view.mode.togglePinSelected();
                 } else

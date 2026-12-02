@@ -357,6 +357,11 @@ Item {
 
     // the glass edge (the active mode's IslandMode.glassRim), faded in and out over motion.colorFade
     property real rimShown: activeMode && activeMode.glassRim ? 1 : 0
+    // the look of the last mode that had the edge, kept while it fades out (the mode is no longer active
+    // then: following activeMode switched it to the menus' look, dark outer ring included, mid-fade)
+    property var rimLook: Config.glass.rim
+    onActiveModeChanged: if (activeMode && activeMode.glassRim)
+        rimLook = activeMode.rimLook
     // the glass edge all the time, whatever the mode (the dropdown card: every frosted surface has it)
     property bool glassEdge: false
     Behavior on rimShown {
@@ -381,6 +386,8 @@ Item {
         radius: island.corner
         opacity: island.glassEdge ? 1 : island.rimShown
         visible: opacity > 0 && !island.attached
+        // the active mode's look (Spotlight's search.rim); the menu card (glassEdge) keeps glass.rim
+        look: island.glassEdge ? Config.glass.rim : island.rimLook
     }
 
     LinearGradient {

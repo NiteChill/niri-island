@@ -1123,7 +1123,8 @@ icon ... almost every 6 times"). Found:
   package: 2 in 60, 1 in 120 with the shorter dock window); the user confirmed it by hand. It lives in the user's niri fork, github.com/NiteChill/niri, branch `custom` (the
   default; `main` mirrors upstream; FORK.md lists the changes, each a commit rebased onto upstream),
   cloned in ~/Programming/Personal/niri (remotes: origin = the fork, upstream = niri-wm/niri). Other niri
-  customizations go there too, one commit each. `niri-update` (~/.local/bin) fetches upstream, rebases,
+  customizations go there too, one commit each, before the fork's own commit (FORK.md + niri-update).
+  `niri-update` (in the fork's root, linked from ~/.local/bin; FORK.md explains installing and updating) fetches upstream, rebases,
   pushes the fork, builds and installs to /usr/local/bin/niri, which the session runs instead of the
   package's /usr/bin/niri (niri.service runs `niri` through PATH; /usr/local/bin comes first); the
   package stays for niri-session, the service and the login entry. When upstream contains every

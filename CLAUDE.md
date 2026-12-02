@@ -229,6 +229,8 @@ tools/check-config.py  validates config.jsonc against schema.json, QML Config re
                        reads, icons (all folders);
                        RETIRED keys (what niri-settings may still write) only warn
 tools/readme-images.py the README's pictures (docs/*.png) from a staged scratch copy: see Release
+tools/blur-bench.py    counts stuck blurs (a scratch copy over a checkerboard, screencopy before / after):
+                       see "The stuck blur is niri's"
 tools/scratch-copy.py  builds a safe test copy (stubbed commands, no keyboard, no reserved space, a grabbable
                        `scene`, an optional Tester.qml): see Testing a change
 ```
@@ -1092,22 +1094,35 @@ menu), light mode, over plain wallpaper:
   similar to liquid glass or the old tinted glass"): passes 3, offset 2.5 (~20 px across, between the
   2 / 2 asked for on 2026-11-25 as "more see through" and niri's 3 / 3, "too blurry"), saturation 1.2.
 
-### The blur must never stick or go missing (2026-12-02)
-The user: "I spam swap panels then close with the icon it just doesn't get removed ... sometimes it's drawn
-way too late or never ... the blur has to be strict". Found: `qs ipc call glass dump` showed the shell
-sending nothing (`sent: []`) while a blur stayed on screen. A blur region is window state niri applies
-with the window's next commit; Quickshell sends it from the main thread, frames are committed from the
-render thread (WAYLAND_DEBUG: set_blur_region on the Default Queue, commits on the mesa egl surface
-queue). A change made after an animation's last frame waited for a commit that never came: removed blur
-stayed, added blur came late or never. Fixes:
-- widgets/BlurKick: after every change (Glass.rects for topBar, Dock.blurSignature for the dock window)
-  it redraws one invisible pixel in a screen corner for panel.blur.commitFrames frames, and once more
-  panel.blur.commitLate ms later. Checked with WAYLAND_DEBUG on a copy switching dropdowns every 70 ms
-  then closing: 69 region changes, every one followed by a commit (15 after the last).
-- The card's blur waited for it to be whole (panel.appear.blurAbove, quickSettings' pop.blurAbove: "drawn
-  way too late"); Frost now follows a Scale (scaleBy / scaleOrigin, radius too), so the dropdown card,
-  Control Center's pieces and the dock's menu are blurred from the start of their pop.
-- Kept: the 1 px region in the notch (an empty region reaches niri as "no blur", which it handled worse).
+### The stuck blur is niri's (2026-12-02)
+The user: a blur left on screen after closing a panel ("it happens consistently when I double click an
+icon ... almost every 6 times"). Found:
+- The shell is right: `qs ipc call glass dump` showed it sending nothing while the blur stayed, and a
+  WAYLAND_DEBUG log of the live shell showed the region removed and 357 commits after it.
+- Reproduced in a scratch copy measured by screencopy (Quickshell's ScreencopyView: no clipboard,
+  unlike niri's screenshot action): a sharp checkerboard on the Top layer under the dropdowns, its
+  sharpness (luminance std dev) before opening and after closing; stuck = blurred = lower. It sticks
+  (~3-5 %) when what's behind redraws at the wrong moment around the close (the checkerboard inverting
+  once at +16 ms and once later: what a window losing / getting back the keyboard does); a backdrop
+  redrawing continuously never sticks. Both niri blur modes stick (xray too: the user saw it).
+- Cause: still unknown, but niri's. Suspected first: Smithay's damage tracker walking framebuffer
+  effects front to back (fixed in Smithay 6054b787, 2026-08-05, "calculate damage back to front", in
+  niri's main branch). The user moved to the yalter/niri-git COPR (niri 0.0.git.3119.0e0d706c, with
+  that fix; Fedora's repos exclude niri so updates stay on it) and the bench still sticks 2 in 60: not it,
+  or not only it.
+- tools/blur-bench.py (+ tools/blur-bench/Tester.qml) is that bench, kept in the repo (the scratchpad is
+  wiped at logout): `python3 tools/blur-bench.py [cycles]` prints "stale N of M". Run it before and after
+  any blur change; at ~3-5 % a difference needs 60+ cycles per side. Its capture box assumes this
+  laptop (1536 x 960 at 1.25).
+- Removed, since they changed nothing (2/60 vs 3/60): the 1 px region in the notch (frostRegion is
+  empty now; an empty region reaches niri as NULL = no blur), and the extra frames after each change
+  (BlurKick). Kept: Frost follows a Scale (scaleBy / scaleOrigin, radius too), so the dropdown card,
+  Control Center's pieces and the dock's menu are blurred from the start of their pop instead of once
+  whole ("drawn way too late").
+- The dock's window is now only as tall as the dock needs (dock.neededHeight: the glass, the magnified
+  icons, an attention hop, the name above; the whole screen only while its menu shows, an icon is dragged
+  or poofs: dock.needsScreen), so its blur no longer sits over the bar's at rest. Bench: 1 in 120 (was
+  2 in 60): rarer at best, not gone. Reported upstream (niri-wm/niri) with the bench as the reproduction.
 - bar.search.show is off by default (the user: for the Settings app to offer).
 
 ### Notifications
@@ -1289,8 +1304,7 @@ stayed, added blur came late or never. Fixes:
   interface"): widgets/GlassRim (glass.rim.*: a 1 px line brighter along the top and bottom, a faint dark
   hairline down the sides) on the menu card (Island.glassEdge), Control Center's pieces, the search field
   and card, the notification cards and both kinds of chips. The flat hairlines (panel.edge*,
-  notifications.edge*) only with glass.rim.width 0. (The other 1 px fix, frostRegion's dot behind the
-  notch, already covers the whole window: there's one blur region for all of it.)
+  notifications.edge*) only with glass.rim.width 0.
 - Frosted dropdowns (2026-11-25, the user asked whether blur should come back "instead of grey panels"):
   real compositor blur, not the old in-shell one. niri 26.04 implements ext-background-effect; Quickshell
   0.3's `BackgroundEffect.blurRegion: Region { item; radius }` (Quickshell.Wayland) asks for it on part of
@@ -1306,7 +1320,7 @@ stayed, added blur came late or never. Fixes:
   in every 1.5 s, 12 s, three runs each, noisy): blur off 108 / 116 / 133 CPU ticks, on 121 / 143 / 191
   (median +23 %); none at rest. Rebuilding the regions on every sub-pixel step was worse (149 vs 112 in one
   pair): Glass coalesces (15 s: 1107 Frost changes -> 706 refreshes -> 321 updates sent). The blur can't fade,
-  so it's there only while presence > panel.blur.showAbove. "The blur gets stuck after a panel closes" (2026-11-26, again 2026-11-30 over a still YouTube page): the shell sent set_blur_region(nil) and kept committing (WAYLAND_DEBUG), yet niri 26.04 left the last blur on screen until something behind redrew (noctalia-dev/noctalia#4729 reports the same). Quickshell sends an empty Region as nil, so shell.qml's frostRegion is itself a 1 px rect in the notch's black middle: niri only ever sees the region change, never removed. `qs ipc call glass dump` still shows what the shell sends. The user's niri config has a `blur` block and
+  so it's there only while presence > panel.blur.showAbove. "The blur gets stuck after a panel closes" (2026-11-26, again 2026-11-30 over a still YouTube page): the shell sent set_blur_region(nil) and kept committing (WAYLAND_DEBUG), yet niri 26.04 left the last blur on screen until something behind redrew (noctalia-dev/noctalia#4729 reports the same). That 1 px workaround was removed on 2026-12-02 (see "The stuck blur is niri's"). `qs ipc call glass dump` shows what the shell sends. The user's niri config has a `blur` block and
   an overlay layer-rule with background-effect (xray false). "Too blurry, make it more see through"
   (2026-11-25): niri's blur went from 3 passes / offset 3 to 2 / 2 (~/.config/niri/config.kdl, `niri
   validate`), the card's tint from 0.68 / 0.72 (dark / light) to 0.5 (panel.blur.opacity, one since the light theme went), then 0.62 (2026-11-26, "a bit more dim, so

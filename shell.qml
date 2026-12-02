@@ -174,27 +174,12 @@ ShellRoot {
         // notification cards and chips: Glass.rects, from each widgets/Frost), one Region each
         // (ext-background-effect; niri 26.04+). Their corners are plain arcs: the surfaces' smoothed ones
         // cover them.
-        // The region itself is one pixel in the middle of the notch (solid black: nothing shows there), so
-        // what niri gets is never empty: Quickshell sends an empty region as NULL ("no blur"), and niri 26.04
-        // left the last blur on screen after it until something behind redrew (2026-11-30, the user: "the
-        // blur stays" over a still YouTube page; the shell had sent NULL and kept committing frames, checked
-        // with WAYLAND_DEBUG). A region that only changes is redrawn right (the card morphing never trails).
+        // The region itself is empty: only the Frost rectangles (its children) are blurred. A stuck blur seen
+        // on niri 26.04 was niri's (Smithay's damage tracking of stacked blurs, fixed upstream in August
+        // 2026: "calculate damage back to front"); the shell's workarounds (a 1 px region in the notch,
+        // extra frames after each change) didn't change how often it stuck and were removed (2026-12-02).
         BackgroundEffect.blurRegion: Region {
             id: frostRegion
-            x: island.x + island.width / 2
-            y: island.y + island.height / 2
-            width: 1
-            height: 1
-        }
-        // every change of the blurred areas is followed by frames, so niri applies it (widgets/BlurKick)
-        BlurKick {
-            id: topKick
-        }
-        Connections {
-            target: Glass
-            function onRectsChanged() {
-                topKick.kick();
-            }
         }
         Instantiator {
             id: frostRegions
@@ -451,10 +436,11 @@ ShellRoot {
         }
     }
 
-    // the dock (surfaces/Dock.qml), at the bottom of the bar's screen: a window the whole screen tall (its
-    // menus and the click outside them need the room) that takes the pointer only where the dock is drawn,
-    // and ignores the space windows keep free (it would be laid out under the bar's); dockReserve keeps the
-    // dock's height free at the bottom so windows stop above it.
+    // the dock (surfaces/Dock.qml), at the bottom of the bar's screen: a window as tall as the dock needs
+    // (the whole screen while its menu or a dragged icon needs the room, and the click outside the menu),
+    // taking the pointer only where the dock is drawn, ignoring the space windows keep free (it would be
+    // laid out under the bar's); dockReserve keeps the dock's height free at the bottom so windows stop
+    // above it.
     // qmllint disable uncreatable-type
     PanelWindow {
         id: dockWindow
@@ -464,12 +450,15 @@ ShellRoot {
         WlrLayershell.namespace: "quickshell-dock"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
+        // only as tall as the dock needs, except while its menu or a dragged icon needs the whole screen:
+        // a full-screen window put the dock's blur over the bar's (a suspect for the stuck blur, see
+        // CLAUDE.md "The stuck blur")
         anchors {
-            top: true
             bottom: true
             left: true
             right: true
         }
+        implicitHeight: dock.needsScreen && screen ? screen.height : dock.neededHeight
         color: "transparent"
         mask: Region {
             item: dock.zoneItem
@@ -483,8 +472,7 @@ ShellRoot {
                 item: dockMenuArea
             }
         }
-        // niri blurs behind the glass, the name above an icon and the menu (the glass never has no size,
-        // so niri never gets an empty region: see topBar's frostRegion)
+        // niri blurs behind the glass, the name above an icon and the menu
         BackgroundEffect.blurRegion: Region {
             x: dock.glassRect.x
             y: dock.glassRect.y
@@ -504,17 +492,6 @@ ShellRoot {
                 width: dock.menuBlurRect.width
                 height: dock.menuBlurRect.height
                 radius: Config.corner("dropdown", dock.menuCardHeight) * dock.menuPopScale
-            }
-        }
-        // every change of the blurred areas is followed by frames, so niri applies it (widgets/BlurKick)
-        BlurKick {
-            id: dockKick
-            y: dockWindow.height - 1
-        }
-        Connections {
-            target: dock
-            function onBlurSignatureChanged() {
-                dockKick.kick();
             }
         }
         Item {

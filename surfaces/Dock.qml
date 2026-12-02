@@ -41,6 +41,10 @@ Item {
     readonly property real corner: Config.corner("dock", barHeight)
     // what the dock keeps free at the bottom of the screen (shell.qml's exclusiveZone)
     readonly property real reserved: look.autohide ? 0 : barHeight + look.margin
+    // its window's height (shell.qml): at rest, the glass, the magnified icons, an attention hop and the
+    // name above them; the whole screen while the menu shows, an icon is dragged or poofs away
+    readonly property real neededHeight: Math.ceil(look.margin + look.padding + big + look.bounce.attentionHeight + look.label.gap + look.label.height)
+    readonly property bool needsScreen: menu.shown > 0 || dragKey !== "" || Object.keys(poofs).length > 0
 
     // ---- hiding: over a fullscreen window, or always (autohide); back from the bottom edge ----
     readonly property bool autoHide: look.autohide || (look.hideInFullscreen && Sys.Niri.fullscreen)
@@ -439,8 +443,6 @@ Item {
     // what niri blurs: the glass, the name above an icon, the menu (shell.qml's blurRegion)
     readonly property rect glassRect: Qt.rect(layout.bgX, barBottom - barHeight + hideShift, layout.bgW, barHeight)
     readonly property rect labelRect: label.opacity > Config.panel.blur.showAbove ? Qt.rect(label.x, label.y, label.width, label.height) : Qt.rect(0, 0, 0, 0)
-    // the blurred areas in whole pixels: when this changes, shell.qml makes sure niri applies it (BlurKick)
-    readonly property string blurSignature: [glassRect, labelRect, menuBlurRect].map(r => [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(",")).join(";")
     readonly property real menuCardHeight: menu.cardHeight
     readonly property real menuPopScale: menu.popScale
     readonly property rect menuBlurRect: menu.shown > Config.panel.blur.showAbove ? menu.blurRect : Qt.rect(0, 0, 0, 0)

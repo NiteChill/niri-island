@@ -4027,41 +4027,6 @@
               "step": 0.05,
               "default": 0.5,
               "advanced": true
-            },
-            {
-              "key": "panel.blur.commitFrames",
-              "label": "Blur: frames after a change",
-              "description": "After the blurred areas change, the window draws this many more frames (an invisible pixel), so niri always applies the change: without them a blur could stay on screen after its panel closed, or never come.",
-              "type": "integer",
-              "min": 1,
-              "max": 30,
-              "step": 1,
-              "advanced": true,
-              "default": 6
-            },
-            {
-              "key": "panel.blur.commitInterval",
-              "label": "Blur: frame spacing",
-              "description": "Time between those frames.",
-              "type": "integer",
-              "min": 4,
-              "max": 100,
-              "step": 1,
-              "unit": "ms",
-              "advanced": true,
-              "default": 16
-            },
-            {
-              "key": "panel.blur.commitLate",
-              "label": "Blur: last check",
-              "description": "One more frame this long after a change, in case the others were too early.",
-              "type": "integer",
-              "min": 0,
-              "max": 2000,
-              "step": 10,
-              "unit": "ms",
-              "advanced": true,
-              "default": 250
             }
           ]
         },

@@ -1251,7 +1251,9 @@ stairs: the dock's "blurry outline" was those stairs blurred).
   no dark side hairline (search.rim side white 0.12, bottom 0.35). Ours after: within 2-3 levels of the
   fit. Apple's ends lensed more (a wider bright wrap, ~a third of the field's height): niri's defaults
   went from bezel 16 / thickness 40 to 24 / 56 (compared over a grid at 16, 24, 32: 32's fringes got loud
-  on the dock's ends), in the fork's Liquid glass commit, installed (v26.04-349-g70c4ed1b).
+  on the dock's ends), in the fork's Liquid glass commit. The shader reads only the texture frost needs when it's
+  fully 0 or 1 (the large panels: half the reads; output identical to the pixel); installed
+  v26.04-349-gc05a68cb.
 
 ### Notifications
 - From the island (2026-11-30, notifications.position "center", the user: "make the notification pop from

@@ -8,7 +8,7 @@ import "../widgets"
 // Notch mode (an activity, put up by Activity): the charger was plugged in. One line (island.activityHeight):
 // "Charging" at the left ("Fully charged" once UPower says so), and at the right the level in green next
 // to the bar's battery (same widget, green while charging), whose fill sweeps up to the level as the alert
-// appears; then the bolt pops in, cut into its end (charging.bolt, the bar.battery.badge look).
+// appears; then the bolt pops in, cut into its middle like the bar's (charging.bolt, the bar.battery.badge look).
 IslandMode {
     id: mode
 
@@ -94,7 +94,7 @@ IslandMode {
             anchors.right: parent.right
             anchors.rightMargin: Config.activity.edge
             anchors.verticalCenter: parent.verticalCenter
-            width: Config.bar.battery.size + (mode.layout.bolt ? boltCut.overhangX : 0)
+            width: Config.bar.battery.size + (mode.layout.bolt && boltCut.centerX < 0 ? boltCut.overhangX : 0)
             height: Config.bar.item.height
             CutoutBadge {
                 id: boltCut
@@ -105,14 +105,16 @@ IslandMode {
                 centered: true
                 icon: battery.badge.chargingIcon
                 size: battery.badge.chargingSize
+                // in the body's middle like the bar's (bar.battery.badge.centered), else cut into its end
                 overhangX: size / 2 + battery.badge.chargingOffset
+                centerX: battery.badge.centered ? alertBattery.bodyCenter : -1
                 gap: battery.badge.gap
                 contentWidth: Config.bar.battery.size
                 contentHeight: alertBattery.drawnHeight
                 Battery {
                     id: alertBattery
-                    // the bolt takes the nub's place
-                    nub: !boltCut.shown
+                    // a bolt at the end takes the nub's place
+                    nub: !boltCut.shown || battery.badge.centered
                     level: mode.fill
                 }
             }

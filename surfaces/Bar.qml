@@ -489,7 +489,8 @@ Item {
                     centered: true
                     icon: bolt ? cfg.chargingIcon : cfg.saverIcon
                     size: bolt ? cfg.chargingSize : cfg.saverSize
-                    overhangX: cfg.centered ? barBattery.bodyCenter - Config.bar.battery.size + size / 2 : size / 2 + (bolt ? cfg.chargingOffset : cfg.saverOffset)
+                    overhangX: size / 2 + (bolt ? cfg.chargingOffset : cfg.saverOffset)
+                    centerX: cfg.centered ? barBattery.bodyCenter : -1
                     gap: cfg.gap
                     contentWidth: Config.bar.battery.size
                     contentHeight: barBattery.drawnHeight

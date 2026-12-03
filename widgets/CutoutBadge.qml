@@ -27,6 +27,7 @@ Item {
     property color color: palette.windowText
     property real size
     property real overhangX       // past the content's right edge
+    property real centerX: -1     // or the glyph's middle across the content (>= 0: inside it, e.g. the battery's body)
     property real overhangY       // below the content's bottom (ignored when `centered`)
     property bool centered: false  // vertically centred on the content instead
     property real gap             // the cut around the glyph
@@ -34,8 +35,8 @@ Item {
     property real contentHeight
     default property alias content: holder.data
 
-    // only a glyph reaching past the content widens it (one inside it, like the battery's centred bolt, doesn't)
-    implicitWidth: contentWidth + (shown ? Math.max(0, overhangX) : 0)
+    // a glyph past the content's edge widens it; one inside it (centerX) doesn't
+    implicitWidth: contentWidth + (shown && centerX < 0 ? overhangX : 0)
 
     // appearing: the glyph (and its cut, together) fades in over fadeDuration and springs up from popFrom
     // with a little bounce (popSpring); leaving: fades out, shrinking back
@@ -136,7 +137,7 @@ Item {
     }
     Icon {
         id: mark
-        x: badge.contentWidth + badge.overhangX - width
+        x: badge.centerX >= 0 ? badge.centerX - width / 2 : badge.contentWidth + badge.overhangX - width
         y: badge.centered ? (badge.height - height) / 2 : (badge.height + badge.contentHeight) / 2 + badge.overhangY - height
         width: badge.size
         height: badge.size

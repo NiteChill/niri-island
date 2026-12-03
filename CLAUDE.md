@@ -608,8 +608,11 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   (Material's glyph is a little narrower than Apple's: matched on height); Control Center within 3 %
   (13 kept). Apple's charging bolt sits in the body's middle, the nub kept, 1.11 x the body's height
   (it pokes out a pixel above and below): bar.battery.badge.centered (Battery.bodyCenter; a centred
-  glyph doesn't widen CutoutBadge), chargingSize 12.4, saverSize 8.3. The charging alert's battery
-  (battery.badge.*) still has it at its end. Menus have no icons, like macOS's (panel.menu.showIcons).
+  glyph doesn't widen CutoutBadge: its `centerX`), chargingSize 12.4, saverSize 8.3; the charging
+  alert's battery follows the same setting (the user: "the bolt isn't centered on the alert"). Menus have
+  no icons, like macOS's (panel.menu.showIcons). A control the player can't do (a browser video has no
+  next track: Zen reports CanGoNext false) is greyed at media.controls.unavailableOpacity 0.6 (Apple's
+  secondary label; 0.3 looked see-through on quick settings' glass).
 - Fullscreen (Sys.Niri.fullscreen: the active window of the active workspace is the output's logical size,
   overview closed): the bar slides up and fades (bar.hideInFullscreen); the notch stays. Resting the
   pointer on the top bar.reveal.edge px (shell.qml's revealEdge, in the input mask only while hidden)
@@ -1344,7 +1347,8 @@ blur except quick settings which uses liquid glass".
   shell.qml), and the user's ~/.config/niri/config.kdl has: overlay layer = plain blur, `match
   namespace="^quickshell-(glass|dock)$"` = glass true. Frost.liquid (an ancestor with liquidGlass: true)
   routes a rectangle to Glass.liquidRects. topBar drops the keyboard while quick settings is open
-  (glassWindow takes it), and takes it back to hold a closing key (keyHeld). The dock window (its glass,
+  (glassWindow takes it), and takes it back to hold a closing key (keyHeld). The user confirmed the keyboard
+  navigation works there (2026-12-04). The dock window (its glass,
   its name label, its menu) stays Liquid Glass. tools/scratch-copy.py finds topBar's end at glassWindow's
   comment and turns off the keyboard of every window.
 - The menus, against Apple's dark Notes menu over Notes' yellow selected row (the row's colour and the

@@ -6650,12 +6650,12 @@
             {
               "key": "media.controls.unavailableOpacity",
               "label": "Unavailable",
-              "description": "How visible a button is when the player can't do it (e.g. no next track).",
+              "description": "How visible a button is when the player can't do it (e.g. a browser playing a video has no next track): 0.6, Apple's secondary label strength, so it reads as greyed out (0.3 looked see-through on the glass).",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.05,
-              "default": 0.3
+              "default": 0.6
             },
             {
               "key": "media.controls.swapScale",

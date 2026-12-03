@@ -34,7 +34,8 @@ Item {
     property real contentHeight
     default property alias content: holder.data
 
-    implicitWidth: contentWidth + (shown ? overhangX : 0)
+    // only a glyph reaching past the content widens it (one inside it, like the battery's centred bolt, doesn't)
+    implicitWidth: contentWidth + (shown ? Math.max(0, overhangX) : 0)
 
     // appearing: the glyph (and its cut, together) fades in over fadeDuration and springs up from popFrom
     // with a little bounce (popSpring); leaving: fades out, shrinking back

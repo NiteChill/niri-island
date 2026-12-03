@@ -65,7 +65,7 @@ one up to put it away (it stays in the history), right to delete it. Click the c
 again under the calendar, new and old (they're kept across reboots). Clicking one brings up the window
 that sent it. Screenshots arrive as a card with the picture; take several and they pile up on it.
 
-Its font, Inter, comes with it: nothing to install. Everything you can see is a setting: sizes, colours,
+Its font, Allo, comes with it: nothing to install. Everything you can see is a setting: sizes, colours,
 corners, springs, timings, icons, texts. `config/schema.json` describes every one of them; your choices
 go in `config/config.jsonc`.
 

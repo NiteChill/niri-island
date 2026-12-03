@@ -105,13 +105,16 @@ def main():
     shell_path = os.path.join(dest, "shell.qml")
     q = open(shell_path).read()
     q, n1 = re.subn(r"        exclusiveZone: Config\.bar\.height\n", "        exclusiveZone: 0\n", q)
-    q, n2 = re.subn(r"        WlrLayershell\.keyboardFocus: .*\n", "        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None\n", q, count=1)
+    # every window that can take the keyboard (topBar, the glass window): never in a test copy
+    q, n2 = re.subn(r"        WlrLayershell\.keyboardFocus: (?!WlrKeyboardFocus\.None\n).*\n", "        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None\n", q)
+    n2 = 1 if n2 == 2 else 0
     # the dock keeps no space free either (dockReserve never shows)
     q, n5 = re.subn(r"        visible: Config\.dock\.enabled && dock\.reserved > 0\n", "        visible: false\n", q)
     q, n3 = re.subn(r"        Bar \{\n            id: bar", "        Item {\n        id: scene\n        width: topBar.width\n        height: topBar.height\n        Bar {\n            id: bar", q)
-    end = "        }\n    }\n\n    // the dock"
+    # topBar ends where quick settings' own window (glassWindow) begins
+    end = "        }\n    }\n\n    // quick settings' pieces, in a window of their own"
     n4 = q.count(end)
-    q = q.replace(end, "        }\n        }\n" + ("        Tester {}\n" if tester else "") + "    }\n\n    // the dock")
+    q = q.replace(end, "        }\n        }\n" + ("        Tester {}\n" if tester else "") + "    }\n\n    // quick settings' pieces, in a window of their own")
     if (n1, n2, n3, n4, n5) != (1, 1, 1, 1, 1):
         sys.exit(f"scratch-copy: shell.qml changed shape ({n1}, {n2}, {n3}, {n4}, {n5}): update this tool")
     open(shell_path, "w").write(q)

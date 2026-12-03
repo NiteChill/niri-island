@@ -67,16 +67,16 @@
             {
               "key": "font.family",
               "label": "Font",
-              "description": "The font used for all text. Inter ships with the shell (see Bundled font), so it looks the same without installing it: the free font closest to Apple's San Francisco (SF Pro can't be used outside Apple's systems, its licence). \"Allo Variable\" (also bundled) was the default before 2026-11-30.",
+              "description": "The font used for all text. Allo (Josh Puckett, SIL Open Font License, assets/fonts/OFL.txt) ships with the shell (see Bundled font), so it looks the same without installing it. Inter (\"Inter Variable\", also bundled) is the free font closest to Apple's SF Pro.",
               "type": "font",
-              "default": "Inter Variable"
+              "default": "Allo Variable"
             },
             {
               "key": "font.bundled",
               "label": "Bundled font file",
               "description": "A font file in the island's assets/fonts folder, loaded when the island starts so the text looks the same on every computer. Empty = only installed fonts.",
               "type": "fontFile",
-              "default": "InterVariable.ttf",
+              "default": "AlloVariable.ttf",
               "advanced": true
             },
             {
@@ -103,12 +103,12 @@
             {
               "key": "font.roundness",
               "label": "Text roundness",
-              "description": "How rounded the letters' ends are, from sharp (0) to fully round (100). Allo's own setting (font.family \"Allo Variable\"); Inter, the default, doesn't have it.",
+              "description": "How rounded the letters' ends are, from sharp (0) to fully round (100): Allo's own roundness axis (Inter has none). 15 = a touch softer than sharp; Allo's \"friendly\" cut is about 50.",
               "type": "integer",
               "min": 0,
               "max": 100,
               "step": 1,
-              "default": 0
+              "default": 15
             },
             {
               "key": "font.opticalSize",
@@ -120,13 +120,13 @@
             {
               "key": "font.opticalMin",
               "label": "Smallest optical size",
-              "description": "Text smaller than this uses the cut drawn for this size (Inter's smallest: 14).",
+              "description": "Text smaller than this uses the cut drawn for this size (Allo's smallest: 9; Inter's: 14).",
               "type": "number",
               "min": 1,
               "max": 100,
               "step": 1,
               "unit": "px",
-              "default": 14,
+              "default": 9,
               "advanced": true
             },
             {
@@ -341,13 +341,13 @@
             {
               "key": "corners.dock",
               "label": "Dock",
-              "description": "Corner of the dock's glass, a continuous corner like the notch's. Measured on macOS 27: a quarter of its height (20 on Apple's 86-tall Dock; 16 on ours, scaled to the screen).",
+              "description": "Corner of the dock's glass. Measured on a macOS 27 screenshot over the Golden Gate wallpaper: 24.5 on Apple's 86-tall Dock (the best-fitting circle, row by row), 20 on ours, scaled to the screen.",
               "type": "integer",
               "min": 0,
               "max": 60,
               "step": 1,
               "unit": "px",
-              "default": 16
+              "default": 20
             },
             {
               "key": "corners.tile",
@@ -379,16 +379,16 @@
             {
               "key": "colors.glass.surface",
               "label": "Dropdowns",
-              "description": "The glass color of the dropdowns (see-through over the blur behind them: Dropdowns > Frosted glass > Tint).",
+              "description": "The glass color of the dropdowns and the dock's menu (see-through over the blur behind them: Dropdowns > Frosted glass > Tint). macOS 27's dark menus are a mid grey: over a dark window they read about 74.",
               "type": "color",
-              "default": "#262628"
+              "default": "#5a5a5c"
             },
             {
               "key": "colors.glass.card",
               "label": "Notification cards",
-              "description": "The glass color of the notification cards and their chips.",
+              "description": "The glass color of the notification cards and their chips (a touch lighter than the dropdowns').",
               "type": "color",
-              "default": "#2c2c2e"
+              "default": "#606062"
             },
             {
               "key": "colors.glass.text",
@@ -400,9 +400,9 @@
             {
               "key": "colors.glass.secondary",
               "label": "Grey text",
-              "description": "Captions, values and anything secondary in the dropdowns and on the cards.",
+              "description": "Captions, values and anything secondary in the dropdowns and on the cards: Apple's secondary label in dark mode, a white at 0.6 (#aarrggbb), so it stays readable over a light screen as well as a dark one (measured on a macOS 27 menu: its dimmed text is white at a fixed 0.29 over any background, Apple's tertiary label).",
               "type": "color",
-              "default": "#98989f"
+              "default": "#99ebebf5"
             },
             {
               "key": "colors.glass.charging",
@@ -527,24 +527,24 @@
             {
               "key": "glass.rim.top",
               "label": "Top edge brightness",
-              "description": "How bright the edge's light line is along the top of the menus, the notification cards and the launcher. macOS's menus (measured on Apple's battery menu): a thin light line the same all round, and a thin dark line just outside it.",
+              "description": "How bright the edge's light line is along the top of the menus, the notification cards and the launcher. macOS's menus (measured on Apple's battery menu): a thin light line the same all round, and a thin dark line just outside it. niri's glass draws its own light line at the very edge under it (since 2026-12-03); this is what's added on top.",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.01,
               "unit": "×",
-              "default": 0.2
+              "default": 0.15
             },
             {
               "key": "glass.rim.bottom",
               "label": "Bottom edge brightness",
-              "description": "How bright the glass's bottom edge is (Apple's Spotlight field: a light line along its bottom).",
+              "description": "How bright the glass's bottom edge is. niri's glass draws its own light line at the very edge under it (since 2026-12-03); this is what's added on top.",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.01,
               "unit": "×",
-              "default": 0.2
+              "default": 0.14
             },
             {
               "key": "glass.rim.sideColor",
@@ -556,13 +556,13 @@
             {
               "key": "glass.rim.side",
               "label": "Side edge darkness",
-              "description": "How visible the glass's sides are.",
+              "description": "How visible the glass's sides are. niri's glass draws its own light line at the very edge under it (since 2026-12-03); this is what's added on top.",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.01,
               "unit": "×",
-              "default": 0.2
+              "default": 0.16
             },
             {
               "key": "glass.rim.edgeReach",
@@ -1216,7 +1216,7 @@
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 16
+              "default": 18
             },
             {
               "key": "bar.wifi.icons",
@@ -1363,7 +1363,7 @@
               "max": 48,
               "step": 1,
               "unit": "px",
-              "default": 22
+              "default": 24
             },
             {
               "key": "bar.battery.icon",
@@ -1397,13 +1397,13 @@
             {
               "key": "bar.battery.badge.chargingSize",
               "label": "Charging icon size",
-              "description": "Size of the charging bolt (the box it's fitted in). Measured on Material's battery_android_bolt / _plus: the badge sits where Material draws it on its 22 px battery.",
+              "description": "How tall the charging bolt is. In the middle (macOS 27, measured on its menu bar): 1.1 times the body's height, poking out a little above and below.",
               "type": "number",
               "min": 4,
               "max": 20,
               "step": 0.5,
               "unit": "px",
-              "default": 11.2
+              "default": 12.4
             },
             {
               "key": "bar.battery.badge.saver",
@@ -1422,13 +1422,20 @@
             {
               "key": "bar.battery.badge.saverSize",
               "label": "Power saver icon size",
-              "description": "Size of the power saver plus (the box it's fitted in). Measured on Material's battery_android_bolt / _plus: the badge sits where Material draws it on its 22 px battery.",
+              "description": "How tall the power saver plus is (two thirds of the bolt, as Material draws them).",
               "type": "number",
               "min": 4,
               "max": 20,
               "step": 0.5,
               "unit": "px",
-              "default": 7.5
+              "default": 8.3
+            },
+            {
+              "key": "bar.battery.badge.centered",
+              "label": "Bolt in the middle",
+              "description": "Where the charging bolt and the power saver plus go on the bar's battery: in its middle with the nub kept (on), like macOS 27's menu bar, or cut into its right end in the nub's place (off), like Material's Android battery icons.",
+              "type": "boolean",
+              "default": true
             },
             {
               "key": "bar.battery.badge.chargingOffset",
@@ -1668,24 +1675,24 @@
             {
               "key": "dock.sidePadding",
               "label": "Padding at the ends",
-              "description": "Space between the first and last icons' squares and the glass's ends (8 on macOS).",
+              "description": "Space between the first and last icons' squares and the glass's ends (about 10.3 on macOS, 8.5 scaled to this Dock).",
               "type": "number",
               "min": 0.0,
               "max": 40.0,
               "step": 0.5,
               "unit": "px",
-              "default": 6.5
+              "default": 8.5
             },
             {
               "key": "dock.margin",
               "label": "Distance from the bottom",
-              "description": "How far the glass floats above the screen's bottom edge.",
+              "description": "How far the glass floats above the screen's bottom edge (about 6 on macOS, 5 scaled to this Dock).",
               "type": "integer",
               "min": 0,
               "max": 40,
               "step": 1,
               "unit": "px",
-              "default": 3
+              "default": 5
             },
             {
               "key": "dock.apps",
@@ -1780,19 +1787,19 @@
             {
               "key": "dock.glass.opacity",
               "label": "Glass tint",
-              "description": "How strong the glass's veil is (in the glass color): 0 = clear, only the blur behind it; 1 = solid. macOS 27's Dock, measured against the wallpaper beside it: a light grey veil of about 0.38, so a dark wallpaper reads lighter through it and a light one a touch darker.",
+              "description": "How strong the glass's veil is (in the glass color): 0 = clear, only niri's glass; 1 = solid. Fitted on a macOS 27 screenshot over the Golden Gate wallpaper, with that wallpaper registered onto it: Apple's Dock shows 0.75 x what's behind + about 38, which 0.21 of #a9aab1 over niri's glass gives within 2 levels (it was 0.3 of #8e8f96, 5 levels off: a little too opaque).",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.38
+              "default": 0.21
             },
             {
               "key": "dock.glass.color",
               "label": "Glass color",
-              "description": "The color of the glass's veil. macOS 27's Dock lifts what's behind it toward a light, slightly blue grey (measured: #9396ab).",
+              "description": "The color of the glass's veil: a nearly neutral light grey (fitted with the opacity on Apple's macOS 27 Dock; neutral, so the dock doesn't tint the wallpaper).",
               "type": "color",
-              "default": "#9396ab"
+              "default": "#a9aab1"
             },
             {
               "key": "dock.glass.shadowBlur",
@@ -1978,13 +1985,13 @@
             {
               "key": "dock.rim.width",
               "label": "Edge width",
-              "description": "The light line along the glass's edge (Liquid Glass catching the light). 0 = none.",
+              "description": "How thick the edge's light line (and the dark line outside it) is, in pixels. macOS's Dock: about two. 0 = none.",
               "type": "integer",
               "min": 0,
               "max": 4,
               "step": 0.5,
               "unit": "px",
-              "default": 1
+              "default": 2
             },
             {
               "key": "dock.rim.topColor",
@@ -1996,22 +2003,22 @@
             {
               "key": "dock.rim.top",
               "label": "Top strength",
-              "description": "How bright the edge is along the top. Measured on Apple's macOS 27 (Golden Gate) iMac renders: about 0.2.",
+              "description": "How bright the edge is along the top, on top of niri's own light line. Measured against Apple's macOS 27 Dock over the Golden Gate wallpaper: the two together give its rim, about +36 levels over the glass for two pixels.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.3
+              "default": 0.15
             },
             {
               "key": "dock.rim.bottom",
               "label": "Bottom strength",
-              "description": "How bright the edge is along the bottom: macOS's is brightest there (about 0.3).",
+              "description": "How bright the edge is along the bottom, on top of niri's own light line.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.3
+              "default": 0.15
             },
             {
               "key": "dock.rim.sideColor",
@@ -2023,12 +2030,12 @@
             {
               "key": "dock.rim.side",
               "label": "Side strength",
-              "description": "How bright the edge is down the ends (barely, on macOS).",
+              "description": "How bright the edge is down the ends, on top of niri's own light line. macOS's ends are barely lit (about 8 levels over the glass, niri's line alone gives that): 0 adds nothing.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.2
+              "default": 0.0
             },
             {
               "key": "dock.rim.edgeReach",
@@ -2051,12 +2058,12 @@
             {
               "key": "dock.rim.outer",
               "label": "Outer line strength",
-              "description": "How dark the thin line just outside the edge is. 0 = none (macOS's Dock has none).",
+              "description": "How dark the thin line just outside the edge is (macOS's Dock: about 15 levels darker than the screen beside it). 0 = none.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.0
+              "default": 0.08
             },
             {
               "key": "dock.rim.glow",
@@ -2066,7 +2073,7 @@
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.12
+              "default": 0.0
             },
             {
               "key": "dock.rim.glowReach",
@@ -2858,6 +2865,97 @@
               "description": "The notch's color. Black blends it into a dark screen edge like a real notch.",
               "type": "color",
               "default": "#000000"
+            },
+            {
+              "key": "island.shadow.enabled",
+              "label": "Shadow",
+              "description": "A soft shadow under the notch once it grows (the music, Spotlight, the shelf), so it stands out from what's behind it. Apple's Mac Dynamic Island has one: measured on apple.com's render of the open music island, what's under it is a third darker right at its edge, clearing over about 140 points.",
+              "type": "boolean",
+              "default": true
+            },
+            {
+              "key": "island.shadow.fullAt",
+              "label": "Shadow full at",
+              "description": "How tall the notch is when its shadow is at full strength. At rest (a hardware-like notch) it has none; it grows in as the notch opens.",
+              "type": "number",
+              "min": 30,
+              "max": 400,
+              "step": 5,
+              "unit": "px",
+              "default": 100,
+              "advanced": true
+            },
+            {
+              "key": "island.shadow.nearOpacity",
+              "label": "Close shadow",
+              "description": "How dark the shadow close under the notch is (the tighter of its two layers, like macOS's shadows).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.01,
+              "unit": "×",
+              "default": 0.375,
+              "advanced": true
+            },
+            {
+              "key": "island.shadow.nearBlur",
+              "label": "Close shadow blur",
+              "description": "How far the close shadow spreads (fitted on Apple's island: about 23 points of softness).",
+              "type": "number",
+              "min": 0,
+              "max": 300,
+              "step": 1,
+              "unit": "px",
+              "default": 57,
+              "advanced": true
+            },
+            {
+              "key": "island.shadow.nearOffset",
+              "label": "Close shadow offset",
+              "description": "How far down the close shadow is moved (it falls below the notch, not beside it).",
+              "type": "number",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "unit": "px",
+              "default": 20,
+              "advanced": true
+            },
+            {
+              "key": "island.shadow.farOpacity",
+              "label": "Wide shadow",
+              "description": "How dark the wide, faint shadow around the notch is (the long tail Apple's has).",
+              "type": "number",
+              "min": 0,
+              "max": 1,
+              "step": 0.01,
+              "unit": "×",
+              "default": 0.22,
+              "advanced": true
+            },
+            {
+              "key": "island.shadow.farBlur",
+              "label": "Wide shadow blur",
+              "description": "How far the wide shadow spreads (Apple's: about 110 points of softness).",
+              "type": "number",
+              "min": 0,
+              "max": 600,
+              "step": 1,
+              "unit": "px",
+              "default": 272,
+              "advanced": true
+            },
+            {
+              "key": "island.shadow.farOffset",
+              "label": "Wide shadow offset",
+              "description": "How far down the wide shadow is moved.",
+              "type": "number",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "unit": "px",
+              "default": 6,
+              "advanced": true
             },
             {
               "key": "island.cornerSmoothing",
@@ -4017,12 +4115,12 @@
             {
               "key": "panel.blur.opacity",
               "label": "Tint",
-              "description": "How much the frosted surfaces (the dropdown menus, the notification cards) tint what's behind them: 0 = clear, 1 = solid. macOS's menus (measured on Apple's battery menu): about 0.73.",
+              "description": "How much the frosted surfaces (the dropdown menus, the notification cards, the dock's menu) tint what's behind them: 0 = clear, 1 = solid. Measured on a macOS 27 screenshot of a dark menu over Notes' yellow selected row: the menu shows 0.38 of what's behind, saturated 1.5 times (Apple's vibrancy), plus a grey. niri mixes 0.3 of the grey in before saturating (the bar window's layer rule `tint`, so vivid colours don't clip) and this draws the rest: together they give Apple's within a level.",
               "type": "number",
               "min": 0,
               "max": 1,
               "step": 0.01,
-              "default": 0.72
+              "default": 0.46
             },
             {
               "key": "panel.blur.showAbove",
@@ -4561,6 +4659,13 @@
               "step": 1,
               "unit": "px",
               "default": 24
+            },
+            {
+              "key": "panel.menu.showIcons",
+              "label": "Icons in menus",
+              "description": "Show an icon before each row of the logo's and the app's menus. Off, like macOS's menus: text only.",
+              "type": "boolean",
+              "default": false
             },
             {
               "key": "panel.menu.iconSize",
@@ -5613,22 +5718,22 @@
             {
               "key": "quickSettings.cc.rim.top",
               "label": "Edge at the top",
-              "description": "How bright the line is along the top.",
+              "description": "How bright the line is along the top. niri's glass draws its own light line at the very edge under it (since 2026-12-03); this is what's added on top.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.33
+              "default": 0.24
             },
             {
               "key": "quickSettings.cc.rim.bottom",
               "label": "Edge at the bottom",
-              "description": "How bright the line is along the bottom.",
+              "description": "How bright the line is along the bottom. niri's glass draws its own light line at the very edge under it (since 2026-12-03); this is what's added on top.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.3
+              "default": 0.18
             },
             {
               "key": "quickSettings.cc.rim.sideColor",
@@ -5640,12 +5745,12 @@
             {
               "key": "quickSettings.cc.rim.side",
               "label": "Edge on the sides",
-              "description": "How strong the line is down the sides.",
+              "description": "How strong the line is down the sides. niri's glass draws its own light line at the very edge under it (since 2026-12-03); this is what's added on top.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.12
+              "default": 0.03
             },
             {
               "key": "quickSettings.cc.rim.edgeReach",
@@ -5683,7 +5788,7 @@
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.15
+              "default": 0.1
             },
             {
               "key": "quickSettings.cc.rim.glowReach",
@@ -7976,40 +8081,26 @@
             {
               "key": "search.field.fade",
               "label": "Field fade",
-              "description": "How the search field (the notch while searching) fades from solid black to glass down its height: at each of `positions` (0 = its top, 1 = its bottom; up to 8) the fill's opacity in `opacities`. Measured on Apple's Spotlight field (apple.com's MacBook Pro render, its opacity against the screen beside it, row by row): solid where the camera is, still 0.88 halfway and 0.55 at 72 %, then clearing to almost nothing at its bottom edge.",
+              "description": "How the search field (the notch while searching) fades from black to glass down its height: at each of `positions` (0 = its top, 1 = its bottom) the fill's opacity in `opacities`. Measured on a macOS 27 Spotlight screenshot (its right end against the screen beside it, row by row): dark glass that never clears, 0.92 near its top falling evenly to 0.5 at 90 %, then its light bottom edge.",
               "type": "object",
               "default": {
                 "positions": [
                   0,
-                  0.22,
+                  0.15,
                   0.3,
-                  0.36,
-                  0.42,
-                  0.48,
-                  0.55,
-                  0.61,
-                  0.67,
-                  0.73,
-                  0.79,
-                  0.85,
-                  0.91,
+                  0.5,
+                  0.7,
+                  0.9,
                   1
                 ],
                 "opacities": [
-                  1,
-                  0.99,
-                  0.96,
-                  0.91,
-                  0.83,
-                  0.74,
+                  0.95,
+                  0.92,
+                  0.85,
+                  0.75,
                   0.64,
-                  0.52,
-                  0.43,
-                  0.32,
-                  0.25,
-                  0.2,
-                  0.17,
-                  0.17
+                  0.51,
+                  0.45
                 ]
               },
               "advanced": true
@@ -8801,6 +8892,18 @@
               "advanced": true
             },
             {
+              "key": "search.panel.glassGap",
+              "label": "Glass gap under the field",
+              "description": "While the pill goes back into (or comes out of) the search field, its blurred glass stops this far below the field, so the two pieces of glass stay apart. Touching, the compositor draws them as one slab and the pill seems to jump to the field's size and slide up.",
+              "type": "number",
+              "min": 1,
+              "max": 10,
+              "step": 1,
+              "unit": "px",
+              "default": 2,
+              "advanced": true
+            },
+            {
               "key": "search.panel.contentFrom",
               "label": "Content appears at",
               "description": "How far along its split the pill is before the apps or results inside it fade in (0 = at once, 1 = once it's in place). Closing, they fade out first.",
@@ -8848,60 +8951,40 @@
               "advanced": true
             },
             {
-              "key": "search.panel.tintTop",
-              "label": "Card darkness (top)",
-              "description": "How dark the results card is at its very top, over the blurred screen behind it. Apple's card darkens what's behind it by about a third, evenly from its top to past its middle (no extra shade at the top). Measured 2026-12-02 on apple.com's MacBook Pro Spotlight render (/macbook-pro/proled-xdr-display/, spotlight__6uaq6qqra0i2), against the screen beside it. 1 = solid black.",
-              "type": "number",
-              "min": 0,
-              "max": 1,
-              "step": 0.05,
-              "unit": "×",
-              "default": 0.34
-            },
-            {
-              "key": "search.panel.tintMiddle",
-              "label": "Card darkness (middle)",
-              "description": "How dark the results card is at Card clears by: Apple's keeps about the top's darkness to past its middle.",
-              "type": "number",
-              "min": 0,
-              "max": 1,
-              "step": 0.05,
-              "unit": "×",
-              "default": 0.32
-            },
-            {
-              "key": "search.panel.tintMiddleAt",
-              "label": "Card clears by",
-              "description": "How far down the results card (a share of its height) it keeps the middle's darkness before clearing toward the bottom's. Apple's clears over its bottom third.",
-              "type": "number",
-              "min": 0.01,
-              "max": 0.99,
-              "step": 0.01,
-              "unit": "",
-              "default": 0.6,
+              "key": "search.panel.tint",
+              "label": "Card darkness",
+              "description": "How dark the results card is down its height, over the blurred screen behind it: at each of `positions` (0 = its top, 1 = its bottom) the black's opacity in `opacities`, joined by a smooth curve. Measured on a macOS 27 Spotlight screenshot (its right edge against the screen beside it, row by row): about 0.38 over the top 40 % (where the apps are), a quick drop to 0.17, then clearing to almost nothing at the bottom.",
+              "type": "object",
+              "default": {
+                "positions": [
+                  0,
+                  0.36,
+                  0.46,
+                  0.7,
+                  0.85,
+                  1
+                ],
+                "opacities": [
+                  0.39,
+                  0.36,
+                  0.17,
+                  0.16,
+                  0.1,
+                  0.05
+                ]
+              },
               "advanced": true
-            },
-            {
-              "key": "search.panel.tintBottom",
-              "label": "Card darkness (bottom)",
-              "description": "How dark the results card is at its bottom: Apple's is almost clear glass there.",
-              "type": "number",
-              "min": 0,
-              "max": 1,
-              "step": 0.05,
-              "unit": "×",
-              "default": 0.06
             },
             {
               "key": "search.panel.lift",
               "label": "Card light veil",
-              "description": "A light veil over the results card (Apple's lifts a dark screen behind it by about 14 levels of 255, then darkens). 0 = none.",
+              "description": "A light veil over the results card. 0 = none: on a macOS 27 Spotlight screenshot, measured against the screen beside it, Apple's card only darkens what's behind it (0.06 here made ours lighter than the screen in its lower half).",
               "type": "number",
               "min": 0,
               "max": 0.5,
               "step": 0.01,
               "unit": "×",
-              "default": 0.06
+              "default": 0.0
             },
             {
               "key": "search.panel.secondaryOpacity",
@@ -8999,12 +9082,12 @@
             {
               "key": "search.rim.bottom",
               "label": "Bottom strength",
-              "description": "How bright the edge is along the bottom: the same light line on Apple's Spotlight (about 0.2).",
+              "description": "How bright the edge is along the bottom: the light line on Apple's Spotlight. niri's glass draws its own light line at the very edge under it (since 2026-12-03); this is what's added on top.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.35
+              "default": 0.12
             },
             {
               "key": "search.rim.sideColor",
@@ -9016,12 +9099,12 @@
             {
               "key": "search.rim.side",
               "label": "Side strength",
-              "description": "How strong the edge is down the sides. Apple's Spotlight has a faint dark hairline there (half a point, about 40 levels darker): about 0.15 over our one-pixel line.",
+              "description": "How strong the edge is down the sides. Apple's Spotlight shows a light rim there with no dark hairline: niri's own light line gives it, so 0 adds nothing.",
               "type": "number",
               "min": 0.0,
               "max": 1.0,
               "step": 0.01,
-              "default": 0.12
+              "default": 0.0
             },
             {
               "key": "search.rim.edgeReach",

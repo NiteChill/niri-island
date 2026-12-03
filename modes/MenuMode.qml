@@ -208,14 +208,15 @@ IslandMode {
                         id: rowIcon
                         x: Config.panel.list.rowPadding
                         anchors.verticalCenter: parent.verticalCenter
-                        width: mode.look.iconSize
-                        height: width
+                        width: mode.look.showIcons ? mode.look.iconSize : 0
+                        height: mode.look.iconSize
+                        visible: mode.look.showIcons
                         name: mode.iconOf(row.modelData)
                         color: row.tint
                     }
                     StyledText {
                         anchors.left: rowIcon.right
-                        anchors.leftMargin: mode.look.iconGap
+                        anchors.leftMargin: mode.look.showIcons ? mode.look.iconGap : 0
                         anchors.right: parent.right
                         anchors.rightMargin: Config.panel.list.rowPadding
                         anchors.verticalCenter: parent.verticalCenter

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import QtQuick.Window
 
@@ -196,6 +197,35 @@ Item {
             + " V " + n(f) + fa + n(-f) + " 0 Z";
     }
 
+    // ---- the notch's shadow (castsShadow: the notch only), Apple's Mac island: measured on apple.com's
+    // render of the open music island, what's under it is 0.67 as bright right at its edge, 0.82 at 30 pt,
+    // 0.91 at 50, clear by ~140: two layers (island.shadow.*), the close one cast downward. None at rest
+    // (a hardware-like notch); it grows in with the notch's height up to island.shadow.fullAt ----
+    property bool castsShadow: false
+    readonly property real shadowShown: !castsShadow || !Config.island.shadow.enabled ? 0 : Math.max(0, Math.min(1, (drawnHeight - restHeight) / Math.max(1, Config.island.shadow.fullAt - restHeight)))
+    RectangularShadow {
+        x: island.drawnX
+        y: island.drawnY
+        width: island.drawnWidth
+        height: island.drawnHeight
+        visible: island.shadowShown > 0
+        radius: Math.min(island.corner, Math.min(width, height) / 2)
+        blur: Config.island.shadow.farBlur
+        offset.y: Config.island.shadow.farOffset
+        color: Qt.alpha("black", Config.island.shadow.farOpacity * island.shadowShown)
+    }
+    RectangularShadow {
+        x: island.drawnX
+        y: island.drawnY
+        width: island.drawnWidth
+        height: island.drawnHeight
+        visible: island.shadowShown > 0
+        radius: Math.min(island.corner, Math.min(width, height) / 2)
+        blur: Config.island.shadow.nearBlur
+        offset.y: Config.island.shadow.nearOffset
+        color: Qt.alpha("black", Config.island.shadow.nearOpacity * island.shadowShown)
+    }
+
     Rectangle {
         x: island.drawnX
         y: island.drawnY
@@ -377,6 +407,8 @@ Item {
         height: island.drawnHeight
         radius: island.corner
         active: island.rimShown > 0.5 && !island.attached
+        // only Spotlight's field turns this glass on (SearchMode.glassRim): its own window's blur
+        blurGroup: "spotlight"
     }
     GlassRim {
         x: island.drawnX

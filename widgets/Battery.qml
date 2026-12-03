@@ -74,6 +74,8 @@ Item {
 
     // the drawn icon's height (the snapped scale): what a badge on its end lines up with
     readonly property real drawnHeight: batBase.gh * k
+    // the body's middle, across this item (where a centred badge goes: the bolt, the plus)
+    readonly property real bodyCenter: batBase.x + batBase.ox + (body ? body.x + body.w / 2 : batBase.gx + batBase.gw / 2) * k
 
     // where the fill ends, in batBase: the level across the drawn icon (its viewBox), tip included
     readonly property real fillEnd: batBase.ox + batBase.gx * k + batBase.gw * k * Math.max(0, Math.min(1, level))

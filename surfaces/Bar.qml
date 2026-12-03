@@ -472,8 +472,9 @@ Item {
                     color: Config.bar.battery.colored ? Sys.Power.battery.color : Config.colors.text
                     text: Sys.Power.battery.percentage + "%"
                 }
-                // like the iPhone: charging = a bolt, power saver = a plus, cut into the battery's right end
-                // (bar.battery.badge); the bolt wins when both
+                // like macOS: charging = a bolt, power saver = a plus, cut into the battery's middle (the nub
+                // stays), or into its right end in the nub's place (bar.battery.badge.centered off, like
+                // Material's battery_android_bolt); the bolt wins when both
                 CutoutBadge {
                     id: barBadge
                     readonly property var cfg: Config.bar.battery.badge
@@ -488,14 +489,14 @@ Item {
                     centered: true
                     icon: bolt ? cfg.chargingIcon : cfg.saverIcon
                     size: bolt ? cfg.chargingSize : cfg.saverSize
-                    overhangX: size / 2 + (bolt ? cfg.chargingOffset : cfg.saverOffset)
+                    overhangX: cfg.centered ? barBattery.bodyCenter - Config.bar.battery.size + size / 2 : size / 2 + (bolt ? cfg.chargingOffset : cfg.saverOffset)
                     gap: cfg.gap
                     contentWidth: Config.bar.battery.size
                     contentHeight: barBattery.drawnHeight
                     Battery {
                         id: barBattery
-                        // the badge takes the nub's place
-                        nub: !barBadge.shown
+                        // a badge at the end takes the nub's place
+                        nub: !barBadge.shown || barBadge.cfg.centered
                         tint: Config.bar.battery.colored ? Sys.Power.battery.color : Config.colors.text
                     }
                 }

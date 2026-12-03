@@ -11,9 +11,12 @@ import "../modes"
 // Control Center icon (QuickSettingsMode: each its own pop, the nearest first) and are drawn back into it;
 // switching from another dropdown, that card retracts into its own icon at the same time (Dropdown).
 // An Island only for the mode's wiring (active state, keys, requestState): no fill, no clip (the pieces
-// fly in from the icon, above its top), never springing its size.
+// fly in from the icon, above its top), never springing its size. It lives in shell.qml's glassWindow,
+// which niri draws as Liquid Glass (the bar's window, the menus, gets a plain blur).
 Item {
     id: cc
+    // its pieces' Frosts go to the glass window (widgets/Frost.liquid): Liquid Glass, not the menus' blur
+    readonly property bool liquidGlass: true
 
     // ---- in (shell.qml) ----
     property var bar: null

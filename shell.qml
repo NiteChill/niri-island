@@ -37,6 +37,9 @@ ShellRoot {
     property bool keyboardOpened: false
     // a key press just closed/switched a mode: keep the keyboard until it's released (see keyCatcher)
     property bool keyHeld: false
+    // the keyboard rule of a window showing what's open (see topBar): from the keyboard = Exclusive;
+    // nothing open = None; opened with the mouse = Exclusive if island.clickTakesKeyboard, else OnDemand
+    readonly property int focusMode: root.keyboardOpened ? WlrKeyboardFocus.Exclusive : !Activity.anyOpen ? WlrKeyboardFocus.None : Config.island.clickTakesKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     function open(name, byKeyboard) {
         // set first: the dropdown reads it (island.keyboardOpened) as it becomes active
@@ -84,6 +87,53 @@ ShellRoot {
         }
     }
 
+    // Spotlight's blur (2026-12-04): a window that draws nothing and only asks niri to blur behind Spotlight's
+    // field and card (Glass.spotlightRects), under the bar's window that draws them. niri picks a blur's
+    // look per window: this one is plain and neutral (Apple's Spotlight keeps colours as they are), the
+    // bar's has the menus' vibrancy. Declared before topBar, so it's under it.
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        id: spotlightWindow
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-spotlight"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        exclusionMode: ExclusionMode.Ignore
+        implicitHeight: screen ? screen.height : 0
+        anchors {
+            top: true
+            left: true
+            right: true
+        }
+        color: "transparent"
+        // never takes the pointer
+        mask: Region {}
+        BackgroundEffect.blurRegion: Region {
+            id: spotlightRegion
+        }
+        Instantiator {
+            model: Glass.spotlightRects.length
+            property var made: []
+            delegate: Region {
+                required property int index
+                readonly property var g: Glass.spotlightRects[index] || null
+                x: g ? g.x : 0
+                y: g ? g.y : 0
+                width: g ? g.w : 0
+                height: g ? g.h : 0
+                radius: g ? g.r : 0
+            }
+            onObjectAdded: (index, object) => {
+                made.splice(index, 0, object);
+                spotlightRegion.regions = made;
+            }
+            onObjectRemoved: (index, object) => {
+                made.splice(made.indexOf(object), 1);
+                spotlightRegion.regions = made;
+            }
+        }
+    }
+
     // qmllint disable uncreatable-type
     PanelWindow {
         id: topBar
@@ -96,7 +146,8 @@ ShellRoot {
         //    the app gets the keyboard back when it closes), else OnDemand: your app keeps the keyboard
         //    until you click in it
         //  - nothing open (the notch's pop-ups, the cards): None
-        WlrLayershell.keyboardFocus: root.keyboardOpened || root.keyHeld ? WlrKeyboardFocus.Exclusive : !Activity.anyOpen ? WlrKeyboardFocus.None : Config.island.clickTakesKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
+        //  - quick settings open: the glass window (glassWindow) has it instead, until a closing key is held
+        WlrLayershell.keyboardFocus: root.keyHeld ? WlrKeyboardFocus.Exclusive : controlCenter.open ? WlrKeyboardFocus.None : root.focusMode
 
         // the bar's height is kept free for it; the window itself is the whole screen tall (constant, never
         // resized: the dropdowns and the cards hang below the bar)
@@ -141,9 +192,6 @@ ShellRoot {
             }
             Region {
                 item: bubbleArea
-            }
-            Region {
-                item: ccArea
             }
         }
         // click outside to close (island.clickOutsideCloses), on this screen: while something is open the
@@ -234,14 +282,6 @@ ShellRoot {
             width: dropArea.width
             height: dropArea.height > 0 && bar.visible ? Math.max(0, dropArea.y - Config.bar.height) : 0
         }
-        // quick settings' pieces (ControlCenter), from the bar's bottom down
-        Item {
-            id: ccArea
-            x: controlCenter.inputRect.x
-            y: controlCenter.y + controlCenter.inputRect.y
-            width: controlCenter.inputRect.width
-            height: controlCenter.inputRect.height
-        }
         Item {
             id: tabsArea
             x: tabs.x
@@ -304,17 +344,6 @@ ShellRoot {
             screenHeight: topBar.height
             keyboardOpened: root.keyboardOpened
             extraModes: island.modeList
-            onRequestState: name => root.open(name, root.keyHeld)
-            onHoldKeyboard: root.holdKeyboard()
-        }
-        // quick settings: no card, its pieces pop out of the bar's icon (surfaces/ControlCenter.qml)
-        ControlCenter {
-            id: controlCenter
-            y: Config.bar.height + Config.panel.gap
-            width: parent.width
-            bar: bar
-            screenWidth: topBar.width
-            keyboardOpened: root.keyboardOpened
             onRequestState: name => root.open(name, root.keyHeld)
             onHoldKeyboard: root.holdKeyboard()
         }
@@ -414,6 +443,8 @@ ShellRoot {
         Island {
             id: island
             current: root.islandState
+            // a soft shadow once it grows (Island.castsShadow, island.shadow)
+            castsShadow: true
             attached: Config.attached
             minWidth: Config.island.minWidth
             restWidth: Config.island.rest.width
@@ -433,6 +464,114 @@ ShellRoot {
 
             AllModes {}
 
+        }
+    }
+
+    // quick settings' pieces, in a window of their own (2026-12-04): niri picks plain blur or Liquid Glass
+    // per window (a layer rule on the namespace), and the user wants the menus, Spotlight and the cards
+    // blurred like macOS's menus while quick settings stays Liquid Glass. The whole screen tall like topBar,
+    // above it (mapped after it), ignoring the space it keeps free so both share coordinates (the bar's
+    // menu aim reads ccArea); it takes the pointer only on the pieces and the keyboard only while quick
+    // settings is open (topBar lets go meanwhile, and takes it back to hold a closing key).
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        id: glassWindow
+        screen: Quickshell.screens[0]
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-glass"
+        WlrLayershell.keyboardFocus: controlCenter.open && !root.keyHeld ? root.focusMode : WlrKeyboardFocus.None
+        exclusionMode: ExclusionMode.Ignore
+        implicitHeight: screen ? screen.height : 0
+        anchors {
+            top: true
+            left: true
+            right: true
+        }
+        color: "transparent"
+        mask: Region {
+            item: ccArea
+        }
+        // its Frosts (Glass.liquidRects), one Region each, like topBar's
+        BackgroundEffect.blurRegion: Region {
+            id: liquidRegion
+        }
+        Instantiator {
+            model: Glass.liquidRects.length
+            property var made: []
+            delegate: Region {
+                required property int index
+                readonly property var g: Glass.liquidRects[index] || null
+                x: g ? g.x : 0
+                y: g ? g.y : 0
+                width: g ? g.w : 0
+                height: g ? g.h : 0
+                radius: g ? g.r : 0
+            }
+            onObjectAdded: (index, object) => {
+                made.splice(index, 0, object);
+                liquidRegion.regions = made;
+            }
+            onObjectRemoved: (index, object) => {
+                made.splice(made.indexOf(object), 1);
+                liquidRegion.regions = made;
+            }
+        }
+        // the pieces' box, from the bar's bottom down (the pointer never crosses "nothing" on its way down)
+        Item {
+            id: ccArea
+            x: controlCenter.inputRect.x
+            y: controlCenter.y + controlCenter.inputRect.y
+            width: controlCenter.inputRect.width
+            height: controlCenter.inputRect.height
+        }
+        // quick settings: no card, its pieces pop out of the bar's icon (surfaces/ControlCenter.qml)
+        ControlCenter {
+            id: controlCenter
+            y: Config.bar.height + Config.panel.gap
+            width: parent.width
+            bar: bar
+            screenWidth: glassWindow.width
+            keyboardOpened: root.keyboardOpened
+            onRequestState: name => root.open(name, root.keyHeld)
+            onHoldKeyboard: root.holdKeyboard()
+        }
+    }
+
+    // the dock's name label and menu get the menus' blur (2026-12-04): a window that draws nothing and only
+    // asks niri to blur behind them, under the dock's window (Liquid Glass, its own layer rule) that draws
+    // them, with the menus' look ("quickshell-menus": the same layer rule as the bar's window). Not the
+    // bar's window: the dock's reserved space makes that one end above the dock. Ignores that space too.
+    // qmllint disable uncreatable-type
+    PanelWindow {
+        id: menusWindow
+        screen: Quickshell.screens[0]
+        visible: Config.dock.enabled
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-menus"
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        exclusionMode: ExclusionMode.Ignore
+        implicitHeight: screen ? screen.height : 0
+        anchors {
+            bottom: true
+            left: true
+            right: true
+        }
+        color: "transparent"
+        // never takes the pointer
+        mask: Region {}
+        BackgroundEffect.blurRegion: Region {
+            x: dock.labelRect.x
+            y: dock.labelRect.y
+            width: dock.labelRect.width
+            height: dock.labelRect.height
+            radius: dock.labelRect.height / 2
+            Region {
+                x: dock.menuBlurRect.x
+                y: dock.menuBlurRect.y
+                width: dock.menuBlurRect.width
+                height: dock.menuBlurRect.height
+                radius: Config.corner("dropdown", dock.menuCardHeight) * dock.menuPopScale
+            }
         }
     }
 
@@ -469,27 +608,14 @@ ShellRoot {
                 item: dockMenuArea
             }
         }
-        // niri blurs behind the glass, the name above an icon and the menu
+        // niri draws the glass as Liquid Glass (this window's layer rule); the name above an icon and the menu
+        // are blurred by menusWindow under this one, like every menu
         BackgroundEffect.blurRegion: Region {
             x: dock.glassRect.x
             y: dock.glassRect.y
             width: dock.glassRect.width
             height: dock.glassRect.height
             radius: dock.corner
-            Region {
-                x: dock.labelRect.x
-                y: dock.labelRect.y
-                width: dock.labelRect.width
-                height: dock.labelRect.height
-                radius: dock.labelRect.height / 2
-            }
-            Region {
-                x: dock.menuBlurRect.x
-                y: dock.menuBlurRect.y
-                width: dock.menuBlurRect.width
-                height: dock.menuBlurRect.height
-                radius: Config.corner("dropdown", dock.menuCardHeight) * dock.menuPopScale
-            }
         }
         Item {
             id: dockMenuArea

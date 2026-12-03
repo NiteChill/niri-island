@@ -88,7 +88,7 @@ Item {
 
     // white on the dark card (it isn't inside the notch, so it doesn't inherit its colors). The window color
     // is see-through like the card, so its list's edge fades mask the list (ScrollFade)
-    palette.window: Qt.alpha(Config.island.color, look.tintMiddle)
+    palette.window: Qt.alpha(Config.island.color, tintMid)
     palette.windowText: Config.colors.text
     // secondary text on the glass: translucent white (Apple's vibrancy), readable over any background
     palette.placeholderText: Qt.alpha(Config.colors.text, look.secondaryOpacity)
@@ -184,17 +184,18 @@ Item {
     }
 
     // ---- the card's own shape: Apple's Spotlight / Siri card, black at the top fading to see-through at
-    // the bottom (look.tintTop -> tintMiddle -> tintBottom) over niri's blur (Frost); with the blur off
+    // the bottom (look.tint's stops) over niri's blur (Frost); with the blur off
     // (panel.blur.enabled), the island's solid black ----
     readonly property bool glassy: Config.panel.blur.enabled
     // the tint comes in as the card comes out (it was born at full darkness: a dark flash over a light
     // screen as it opened, 2026-11-30), over the first look.tintFrom of the split
     readonly property real tintShown: Math.max(0, Math.min(1, split / Math.max(0.01, look.tintFrom)))
-    readonly property color tintTop: Qt.alpha(Config.island.color, (glassy ? look.tintTop : 1) * tintShown)
-    readonly property color tintMiddle: Qt.alpha(Config.island.color, (glassy ? look.tintMiddle : 1) * tintShown)
-    readonly property color tintBottom: Qt.alpha(Config.island.color, (glassy ? look.tintBottom : 1) * tintShown)
-    // the tint drawn: a smooth curve through the three (16 stops: straight between them, each showed a line)
-    readonly property var tintCurve: Config.smoothCurve([0, look.tintMiddleAt, 1], [tintTop.a, tintMiddle.a, tintBottom.a], 16)
+    // the tint drawn: a smooth curve through look.tint's stops (16 samples: straight between a few stops,
+    // each showed a line)
+    readonly property var tintCurve: Config.smoothCurve(look.tint.positions, look.tint.opacities.map(o => (glassy ? o : 1) * tintShown), 16)
+    // the card's top (where the liquid neck meets it) and its middle (the list's window color)
+    readonly property color tintTop: Qt.alpha(Config.island.color, tintCurve[0][1])
+    readonly property real tintMid: tintCurve[Math.floor(tintCurve.length / 2)][1]
     function tintPos(i) {
         return tintCurve[i][0];
     }
@@ -215,6 +216,16 @@ Item {
             y: -pane.notchBottom
             width: pane.width
             height: pane.height
+            // the glass stops look.glassGap under the field: niri joins blur rows that touch into one
+            // shape, and since its glass draws that shape (not our drawing), the card going back in became
+            // one slab as wide as the field with its bottom rising (2026-12-03, "it just becomes the size
+            // of the input and slides up")
+            Item {
+                id: glassClip
+                y: pane.notchBottom + pane.look.glassGap
+                width: pane.width
+                height: Math.max(0, pane.height - y)
+            }
             Frost {
                 x: pane.bodyX
                 y: pane.bodyY
@@ -222,7 +233,9 @@ Item {
                 height: pane.bodyHeight
                 radius: pane.bodyCorner
                 active: pane.visible && pane.bodyHeight > 0
-                clipTo: belowField
+                clipTo: glassClip
+                // Spotlight's own blur window (neutral, no vibrancy: Frost.group)
+                blurGroup: "spotlight"
             }
             Rectangle {
                 x: pane.bodyX

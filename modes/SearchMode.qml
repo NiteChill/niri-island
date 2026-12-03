@@ -24,7 +24,7 @@ import "search"
 // built on 2026-11-24): the notch grows into the search field only (it lives in the notch: Mod+Space,
 // `qs ipc call island toggle search`, the logo's menu), and a card hangs search.gap under it, as wide
 // (Island.below, out of the notch's clip): black at the top fading to see-through lower down
-// (search.panel.tintTop / Middle / Bottom) over niri's blur. It holds everything else:
+// (search.panel.tint) over niri's blur. It holds everything else:
 //  - nothing typed: the pane.grid. Favorites first (Sys.Launcher.pins: panels, apps, commands; each row centred), then
 //    "All apps" (every app by name, a GridView: only the tiles on screen exist). One selection across
 //    both; arrows move (Up / Down: the tile above / below), Page Up / Down a screenful, Home / End, Tab;

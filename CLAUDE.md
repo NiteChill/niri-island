@@ -55,6 +55,12 @@ shell.qml              entry point: ONE top window (Overlay layer, the whole scr
                        takes the pointer only where something is drawn: `mask`), holding Bar, the notification
                        stack, the dropdown card and the notch (Island + AllModes); islandState (= Activity.current,
                        else "rest"), root.open(name, byKeyboard), keyboard focus, IPC; click outside (`outside`)
+                       + spotlightWindow / menusWindow (blur-only windows, nothing drawn: Spotlight's blur
+                       under topBar, the dock's label and menu under dockWindow; each window its own niri rule)
+                       + glassWindow ("quickshell-glass": quick settings' pieces, ControlCenter + ccArea, a
+                       full-screen Overlay window of its own above topBar, ignoring exclusive zones so both
+                       share coordinates; niri draws it as Liquid Glass and topBar as a plain blur, a layer rule
+                       per namespace: see "Two blurs" below; it takes the keyboard while quick settings is open)
                        + dockWindow (the dock, its own full-screen Overlay window, never resized, ignoring exclusive zones,
                        input only where drawn) and dockReserve (a bare window keeping dock.reserved free at
                        the bottom: a full-height window with its own exclusive zone would be laid out under
@@ -122,7 +128,9 @@ services/              singletons (registered in services/qmldir)
   Svg.qml + svg.js     the SVG files drawn as Shapes (Svg.icon(name), Svg.handwriting(name)): read once,
                        parsed by svg.js (plain JS, tested under node by tools/test-svg.js), cached
   Glass.qml            the frosted surfaces (every widgets/Frost) and `rects`, what niri blurs (shell.qml's
-                       Regions): collected once per event loop turn, replaced only when a whole pixel changed
+                       Regions): collected once per event loop turn, replaced only when a whole pixel changed;
+                       by Frost.group: `rects` (topBar), `liquidRects` (glassWindow: ControlCenter),
+                       `spotlightRects` (spotlightWindow, blur-only, under topBar)
 island/
   Island.qml           the springing surface (notch and dropdown card): a path shape (continuous corners,
                        attached = notch flares), the active mode's size, the palette its content inherits
@@ -431,6 +439,11 @@ Notifications are not notch activities: they go through Inbox (cards + center).
   `qs` ignores SIGINT and stays on screen.
 
 ### Text: always `StyledText`
+Allo again since 2026-12-04 (the user: "use the allo font again ... make it a tiny bit rounded. really
+not a lot"): font.family "Allo Variable", font.bundled AlloVariable.ttf (the same file as the user's
+~/Downloads/Allo-1.0.1 release, byte for byte; OFL.txt replaced by that release's), font.roundness 15
+(Allo's ROND: 0 sharp, ~50 its "friendly" static cut), font.opticalMin 9 (Allo's opsz starts there).
+What follows describes the Inter period.
 The font ships with the shell: Inter since 2026-11-30 (assets/fonts/InterVariable.ttf, OFL, OFL-Inter.txt;
 axes opsz 14-32, wght), at macOS's 13 px regular (font.size / weight; titles set their own weight). The
 user asked for "the macos font": SF Pro and SF Symbols may only be used on Apple's platforms (their
@@ -587,6 +600,16 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   Battery: Apple's body is our body (1.9 : 1, corner 0.27 of the height); its nub is shorter (0.29 of the
   height, 0.5 pt off the body): battery.svg's nub redrawn (viewBox 96 -688 875 416, battery-body.svg
   too), bar.battery.size 22 (= Apple's 20 + nub). Checked side by side with Apple's at 2 px / pt.
+- Sizes against macOS 27 screenshots (2026-12-04, the user: "resize the icons in the topbar to be exactly as
+  the ones in the screenshot ... the plus and bolt should be at the center"), measured with the clock's
+  digits as the ruler (Apple's 17 px, ours 11.6 device px at 1.25), so the icons keep their size next
+  to our text: Apple's battery body 39.6 x 20.7 px (1.91 : 1, ours too) = 1.22 digits tall (ours was
+  1.12): bar.battery.size 22 -> 24 (a 14 device px body); Wi-Fi 1.18 digits tall: bar.wifi.size 16 -> 18
+  (Material's glyph is a little narrower than Apple's: matched on height); Control Center within 3 %
+  (13 kept). Apple's charging bolt sits in the body's middle, the nub kept, 1.11 x the body's height
+  (it pokes out a pixel above and below): bar.battery.badge.centered (Battery.bodyCenter; a centred
+  glyph doesn't widen CutoutBadge), chargingSize 12.4, saverSize 8.3. The charging alert's battery
+  (battery.badge.*) still has it at its end. Menus have no icons, like macOS's (panel.menu.showIcons).
 - Fullscreen (Sys.Niri.fullscreen: the active window of the active workspace is the output's logical size,
   overview closed): the bar slides up and fades (bar.hideInFullscreen); the notch stays. Resting the
   pointer on the top bar.reveal.edge px (shell.qml's revealEdge, in the input mask only while hidden)
@@ -681,6 +704,16 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   corners (not pills), lit whole (macOS volume has 16 steps), unlit a mid grey, ~21 after it; no
   percentage (LevelSlider.segments / segmentRadius / trackOpacity). Expanded: AirDrop 233 x 145, the music 259 x 138 (45 cover at 14 in, 10 to the text,
   a thin grey 5 px bar, the controls centred); corners ~28; the top edge never moves.
+- Shadow (2026-12-04, the user: "the dynamic island I believe has some kind of shadow right?"): measured on
+  apple.com's highlights_dynamic_island render (the open music island over vertical streaks; each column
+  under it against its own value 140 pt down, the trend of columns far away divided out): what's under
+  it is 0.67 as bright right at its edge, 0.73 at 15 pt, 0.82 at 30, 0.91 at 50, 0.95 at 80, clear by
+  ~140; columns far away stay flat. Two layers fitted (rms 0.005): close 0.33 / sigma 23 pt / 20 pt down,
+  wide 0.19 / sigma 111 / 6 down. RectangularShadow's blur is sigma / 0.41 (calibrated: a render of blur 20
+  and 60 fitted to a Gaussian edge, peak 0.88): island.shadow.near* 0.375 / 57 / 20, far* 0.22 / 272 / 6.
+  Only the notch (Island.castsShadow), none at rest, growing in up to island.shadow.fullAt (100) tall.
+  Ours over flat grey: within 0.01 of Apple's at every distance below; beside it ~0.85 (Apple's sides
+  sit on streaks too noisy to read).
 - Two live activities: Apple's "minimal" (SupportsIslandMitosis in macOS): one in the notch, the other a
   detached circle beside it. Ours: the music and the mic in use (Sys.Audio.micUsers: Pipewire input streams,
   micInUse.ignore leaves cava out); island.priority picks which takes the notch; anything else covering
@@ -1035,6 +1068,19 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
   `saturation 1.1` (~/.config/niri/config.kdl, validated). The edge's true strength: the render's pixel
   is 1.71 pt, a 1 pt line reads diluted, so top 0.34 / bottom 0.45 / sides 0.04 (dock.rim; re-measured
   2026-12-03 on niri's glass: 0.3 / 0.3 / 0.2 + a short glow).
+- Third round (2026-12-04, the user sent a macOS 27 screenshot of System Settings over the Golden Gate
+  wallpaper, the one they use): the wallpaper (~/Pictures/Wallpaper/golden-gate.png) registered onto it by
+  ECC (0.990; the colours match within a few levels beside the Dock), so every pixel behind Apple's Dock
+  is known; ours rendered over the same wallpaper in a nested niri at Apple's point scale (1.53 px / pt,
+  from the 68 pt icon pitch) and measured the same way. Apple: 86 tall, 5.9 above the screen's bottom,
+  side padding 10.3 (to the icon's square), top padding 11, corner = a circle of 24.5 (fitted on the
+  edge's offset row by row, within 0.9 px), inside = 0.75 x behind + (36, 39, 42), a dark line outside,
+  a 2-row rim at the top (+72), a bright bottom line with a glow rising to it, ends barely lit (+8).
+  Scaled x 0.8125: corners.dock 16 -> 20, dock.margin 3 -> 5, sidePadding 6.5 -> 8.5, the veil 0.3 of
+  #8e8f96 -> 0.21 of #a9aab1 (niri's glass alone measured 0.92-1.0 x behind; a neutral colour fitted
+  within 1.7 levels of Apple's, a free one, mauve, only 1.4: not worth tinting for one wallpaper),
+  dock.rim.side 0.06 -> 0 (ends were +20). After: corner R 18.5 (the edge within a pixel of Apple's at
+  every row), margin 5, inside at 120 behind (126, 130, 135) vs Apple's (128, 129, 136), ends +12.
 - Icons are harmonized (appIcons.*, a section of its own since the launcher uses them too: Sys.Launcher.appIcon;
   the user: "make something that takes icons and armonizes them by
   wrapping them in the apple's rounded square's icon template ... for icons like zen or zed, make sure
@@ -1244,7 +1290,9 @@ stairs: the dock's "blurry outline" was those stairs blurred).
   "Search or Ask" + the Dock over the ribbon wallpaper, measured at 0.791 px / pt, our copy in a nested
   niri over that same wallpaper). The Dock IS Liquid Glass, and not clear: inside = 0.62 x outside + 57
   on every channel (fitted over its whole length), a veil of 0.38 toward #9396ab (dock.glass.color /
-  opacity; it was 0.03 of the dark surface: "clear" came from the iMac's flat wallpaper). Its edge: a
+  opacity; it was 0.03 of the dark surface: "clear" came from the iMac's flat wallpaper). Then toned down
+  (2026-12-03, the user: "a bit too whiteish. it almost feels a bit blue ... make it blend more"): 0.3
+  toward #8e8f96 (nearly neutral): a dark wallpaper (75) reads 95 through it instead of 106. Its edge: a
   line all round, ~+40 levels top and bottom, ~+15 on the ends, a short glow under the top (dock.rim
   0.3 / 0.3 / 0.2, glow 0.12 over 2). Spotlight's field: solid to ~0.25 of its height, 0.74 at 0.48,
   0.32 at 0.73, then a floor of ~0.17 to the edge (search.field.fade), a light line at its bottom and
@@ -1253,7 +1301,95 @@ stairs: the dock's "blurry outline" was those stairs blurred).
   went from bezel 16 / thickness 40 to 24 / 56 (compared over a grid at 16, 24, 32: 32's fringes got loud
   on the dock's ends), in the fork's Liquid glass commit. The shader reads only the texture frost needs when it's
   fully 0 or 1 (the large panels: half the reads; output identical to the pixel); installed
-  v26.04-349-gc05a68cb.
+  v26.04-349-gc05a68cb; the rim / fourth-root round (below) is v26.04-350-gbf506e86, the `tint` one v26.04-352-g27a95825.
+- Second tuning against a reference with its wallpaper (2026-12-03, the user: "find a dock screenshot
+  that's on a background and then find this background without the dock ... the distortion around the
+  edge is maybe not dramatic enough"): apple.com/macos/'s Siri render (the Dock over macOS 27's Golden
+  Gate wallpaper, 0.82 px / pt) and its design close-up (a Liquid Glass toolbar 148 px tall over the same
+  ribbons), with the native wallpaper (9to5mac's 4480 x 3088 Gold-Gate-wallpaper.png) registered onto the
+  render by ECC (correlation 0.988) and drawn by a Tester in a nested niri in Apple's point space. Found:
+  the bending matched Apple's at 148 px (the ribbon behind the toolbar's end folds into the same loop),
+  but niri's Fresnel term drew a dark ring ~5 px wide inside every glass edge (-50 levels) where Apple has
+  a bright line, hiding the bend. The fork's shader now draws a thin rim line (the outer device pixel,
+  0.68 and 0.21 over the next two), Fresnel dims only a trace, the light is straight above (light-angle
+  0), specular 0.21 (the faintest rim of any surface: each surface's GlassRim adds the rest), and size
+  scales by the fourth root (a 70 px Dock gets 0.91 of the 100 px lens instead of 0.84; bezel 26 /
+  thickness 62 keep the 148 px match). The Dock's top edge, row by row against the bare wallpaper: Apple
+  -15 / +36 / +35 over the veil, ours -8 -8 / +35 / +31 (dock.rim width 2, top / bottom 0.15, side 0.06,
+  outer 0.08, glow 0). niri's light shows only through a surface's see-through part, so the menus'
+  (glass.rim), Control Center's and Spotlight's rims were each lowered until their edges, captured over
+  flat grey, read as before within 1-4 levels (minus the dark ring). More frost was tried (0.5: the
+  ribbon 13 px wide at a third of its contrast inside the Dock, Apple's 6 px at half): frost stays 0.25.
+  These shell values assume that niri: with an older one the edges read dimmer.
+- The curved band's width (2026-12-04, the user, from iOS: a box sliding under the glass first doesn't
+  show at the edge, then appears a little way in and grows; ours appeared too far in, "the max gap is
+  thinner" on iOS). Each pixel of the bezel shows content its ray lands on further in, so content
+  entering from the edge first shows where (distance in + inward shift) is smallest. At the defaults
+  (bezel 26 / thickness 62) that was 13.5 px in on the 70 px Dock; bezel 12 / thickness 48 (set in the
+  user's ~/.config/niri/config.kdl `blur { glass { } }`, live, the fork's defaults untouched) makes it
+  7.8 px (computed with the shader's own profile; 40 / 10: 6.5; 62 / 8: 6.0).
+- niri joins blur rows that touch into one glass shape (shapes_from_rects), and its glass draws that
+  shape, not ours: two frosted surfaces must never touch. The Spotlight card's region was clipped at
+  the field's bottom edge, so going back in it touched the field's and the two became one slab as wide
+  as the field, its bottom rising (2026-12-03, "it just becomes the size of the input and slides up").
+  Its glass now stops search.panel.glassGap (2) under the field (SearchCard's glassClip): logged per
+  frame, 1-2 px apart after Glass's rounding.
+
+### Two blurs: the menus' and quick settings' Liquid Glass (2026-12-04)
+The user, with two macOS 27 screenshots over the Golden Gate wallpaper (a dark Notes menu, Spotlight):
+"make the panels blur the exact same and the spotlight the exact same ... they all need to have the same
+blur except quick settings which uses liquid glass".
+- niri chooses glass or plain blur per layer surface (a layer rule on its namespace); ext-background-effect
+  has no per-region flag. So quick settings moved to a window of its own, glassWindow ("quickshell-glass",
+  shell.qml), and the user's ~/.config/niri/config.kdl has: overlay layer = plain blur, `match
+  namespace="^quickshell-(glass|dock)$"` = glass true. Frost.liquid (an ancestor with liquidGlass: true)
+  routes a rectangle to Glass.liquidRects. topBar drops the keyboard while quick settings is open
+  (glassWindow takes it), and takes it back to hold a closing key (keyHeld). The dock window (its glass,
+  its name label, its menu) stays Liquid Glass. tools/scratch-copy.py finds topBar's end at glassWindow's
+  comment and turns off the keyboard of every window.
+- The menus, against Apple's dark Notes menu over Notes' yellow selected row (the row's colour and the
+  sidebar's read beside the menu): inside = 0.38 x behind + 56 (brightness), the yellow's edges spread over
+  26 pt (10-90 %, a Gaussian of ~10 pt). Ours were 0.26 x behind + 28 and 33 pt. Now niri's blur offset
+  2.0 (was 2.5; the user's config.kdl), panel.blur.opacity 0.62 (was 0.72), colors.glass.surface #5b5b5d
+  (was #262628), card #616163 (was #2c2c2e): 0.376 x behind + 56.3, 26.4 pt (measured in a nested niri at
+  the user's 1.25 scale: niri's blur is in device pixels). Apple keeps more colour (its vibrancy: the
+  yellow reads 163 / 124 / 43 through it, ours 153 / 125 / 61); a stronger blur saturation (1.5, 1.6) moved
+  it 3 levels, the veil dominates: left at 1.2. Over a light wallpaper the menus get light and their grey
+  secondary text faint (Apple's text vibrancy can't be copied by a colour).
+- Spotlight, against the screenshot: its wallpaper is the dynamic Golden Gate at 9:15 AM, lit (and its
+  ribbons placed: edge correlation 0.64, a 40 px shift) unlike both files, so no clean background; each
+  piece measured as inside / the screen beside its right end, row by row, ours as inside / the known
+  wallpaper behind. The field: 0.08 of the screen near its top rising evenly to ~0.5 at 90 % (dark glass
+  that never clears; the apple.com render's "clearing to nearly nothing" was wrong): search.field.fade
+  [0, 0.15, 0.3, 0.5, 0.7, 0.9, 1] -> [0.95, 0.92, 0.85, 0.75, 0.64, 0.51, 0.45]; ours within 0.01-0.03.
+  The card: ~0.62 over its top 40 % (the apps), 0.81-0.85 in the middle, 0.90-0.94 at the bottom,
+  neutral, no light veil: search.panel.tint (stops, replacing tintTop / Middle / MiddleAt / Bottom)
+  [0, 0.36, 0.46, 0.7, 0.85, 1] -> [0.39, 0.36, 0.17, 0.16, 0.1, 0.05], search.panel.lift 0 (0.06 made it
+  lighter than the screen in its lower half). Ours after: 0.61-0.64 / 0.84-0.85 / 0.89-0.94.
+- Second round (the same day, the user: "make the things that don't match match"):
+  - Vibrancy: Apple's menu = 0.38 x (behind saturated 1.5x) + 56 (the three channels agree, 1.48-1.6).
+    niri saturates before our veil and clips (a vivid yellow's blue would be -36), so the fork got a
+    background-effect `tint` (FORK.md, in its Liquid glass commit): 0.3 of #5a5a5c mixed in before the
+    saturation, the shell drawing the rest (panel.blur.opacity 0.46 of #5a5a5c; card #606062). The bar
+    window's rule (`match namespace="^quickshell-bar$"`: saturation 1.5, tint "#5a5a5c4d") goes into the
+    user's config.kdl (installed 2026-12-04, v26.04-352; an older niri rejects `tint`; saturation alone on
+    it would saturate the whole screen while no menu is open). Measured: 162 / 124 / 44 over the yellow
+    (Apple 163 / 124 / 43), 0.380 x behind + 55.9. A `tint` rule acts only where the surface is blurred
+    (an empty region tinted the whole screen in the first build: caught on the plain wallpaper, 203 -> 172).
+    The uniform is `backdrop_tint` (Smithay's shader template declares `tint` for its debug overlay: the
+    clash failed the whole program silently, read niri's log after a shader change).
+  - Secondary text: Apple's dimmed text is white at a fixed 0.29 over any background (its tertiary
+    label), its secondary 0.6: colors.glass.secondary #99ebebf5 (#aarrggbb), readable over a light screen.
+  - Spotlight now has its own blur-only window under the bar (spotlightWindow, "quickshell-spotlight",
+    Frost.blurGroup "spotlight" on the field's Island Frost and the card's), neutral (saturation 1.0),
+    so the menus' vibrancy doesn't reach it; its numbers held (field 0.05 -> 0.47, card 0.61 / 0.84 /
+    0.92). The dock's name label and menu are blurred by menusWindow ("quickshell-menus", blur-only,
+    under the dock's window, ignoring reserved space: the bar's window ends above the dock, so its regions
+    there were cut off; the review caught it), with the bar's rule (`^quickshell-(bar|menus)$`); the
+    dock's window keeps only the dock's Liquid Glass.
+- Window corners: Apple's light window fitted at 30.5 px = 20 pt (1.53 px / pt, within 0.8 px; the dark
+  window's edge runs into its shadow, 22-23): niri's geometry-corner-radius 16 -> 20 in settings.kdl (the
+  Settings app's file, which wins over config.kdl's 26); the screen corners follow (20 + gaps 12).
 
 ### Notifications
 - From the island (2026-11-30, notifications.position "center", the user: "make the notification pop from

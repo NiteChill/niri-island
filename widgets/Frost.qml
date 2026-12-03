@@ -27,6 +27,20 @@ Item {
     property real scaleBy: 1
     property point scaleOrigin: Qt.point(0, 0)
     readonly property real blurRadius: radius * scaleBy
+    // which window asks niri for its blur (each has its own niri layer rule, 2026-12-04):
+    //  - "liquid" (under an item with `liquidGlass: true`, ControlCenter): the glass window, Liquid Glass
+    //  - "spotlight" (set by its owner: Spotlight's field and card): a blur-only window under the bar, a
+    //    plain blur with no extra saturation (Apple's Spotlight keeps colours neutral)
+    //  - "bar" (everything else: the menus, the cards): the bar's window, the menus' vibrancy
+    property string blurGroup: ""
+    readonly property string group: {
+        if (blurGroup !== "")
+            return blurGroup;
+        for (let it = parent; it; it = it.parent)
+            if (it.liquidGlass === true)
+                return "liquid";
+        return "bar";
+    }
 
     // ---- where it is, in the window ----
     function _place(item, w, h) {
@@ -56,6 +70,7 @@ Item {
     onRectChanged: Glass.changed()
     onShownChanged: Glass.changed()
     onBlurRadiusChanged: Glass.changed()
+    onGroupChanged: Glass.changed()
     Component.onCompleted: Glass.add(frost)
     Component.onDestruction: Glass.remove(frost)
 }

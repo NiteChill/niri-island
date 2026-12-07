@@ -2097,7 +2097,7 @@
             {
               "key": "dock.magnification.enabled",
               "label": "Magnification",
-              "description": "The icons near the pointer grow as it moves along the dock, pushing the others apart.",
+              "description": "The icons near the pointer grow as it moves along the dock, pushing the others apart. The icon you aim at slides a little as you move toward it: a smaller magnified size keeps that small.",
               "type": "boolean",
               "default": true
             },
@@ -6812,12 +6812,12 @@
             {
               "key": "media.bars.count",
               "label": "Bars",
-              "description": "How many bars.",
+              "description": "How many bars. 6 like Apple's Mac Dynamic Island.",
               "type": "integer",
               "min": 1,
               "max": 12,
               "step": 1,
-              "default": 4
+              "default": 6
             },
             {
               "key": "media.bars.width",
@@ -6828,7 +6828,7 @@
               "max": 10,
               "step": 0.5,
               "unit": "px",
-              "default": 3
+              "default": 2
             },
             {
               "key": "media.bars.gap",
@@ -6839,7 +6839,7 @@
               "max": 10,
               "step": 0.5,
               "unit": "px",
-              "default": 2.5
+              "default": 1.5
             },
             {
               "key": "media.bars.height",
@@ -11434,12 +11434,12 @@
             {
               "key": "nowPlaying.count",
               "label": "Bars",
-              "description": "How many bars.",
+              "description": "How many bars. 6 like Apple's Mac Dynamic Island.",
               "type": "integer",
               "min": 1,
               "max": 12,
               "step": 1,
-              "default": 4
+              "default": 6
             },
             {
               "key": "nowPlaying.barHeight",

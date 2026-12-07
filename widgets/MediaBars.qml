@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Window
 
 import "../services"
 import "../services/system" as Sys
@@ -9,6 +10,7 @@ import "../services/system" as Sys
 // plays (Sys.Media.mediaLevels, from cava: bass at the left, treble at the right) and settle low when it's paused.
 // Without cava they dance on their own. They only move while `running`: the owner sets it to "playing and on
 // screen"; each running MediaBars counts itself in Sys.Media.mediaLevelUsers, so cava runs only while one is shown.
+// Each bar's height is snapped to whole device pixels, centred: both ends on whole pixels, no wobble.
 // Settings: media.bars (the media controls), nowPlaying.* (the music in the notch).
 Item {
     id: bars
@@ -47,6 +49,16 @@ Item {
         if (n === 0)
             return 0;
         return ls[count > 1 ? Math.round(i * (n - 1) / (count - 1)) : Math.floor(n / 2)];
+    }
+
+    // the window's own ratio (Screen.devicePixelRatio says 2 on the 1.25 output)
+    readonly property real dpr: Window.window && Window.window.devicePixelRatio > 0 ? Window.window.devicePixelRatio : 1
+    // a bar height in whole device pixels, of the same parity as the row's own height, so the bar's top and
+    // bottom both land on whole pixels around the row's middle
+    function snapped(h) {
+        const total = Math.round(height * dpr);
+        const steps = Math.max(0, Math.round((h * dpr - total % 2) / 2));
+        return Math.min(total, 2 * steps + total % 2) / dpr;
     }
 
     implicitWidth: count * barWidth + Math.max(0, count - 1) * gap
@@ -99,8 +111,10 @@ Item {
             }
             x: index * (bars.barWidth + bars.gap)
             width: bars.barWidth
-            height: Math.max(width, level * bars.barHeight)
-            anchors.verticalCenter: parent.verticalCenter
+            // whole device pixels, the same number above and below the middle line: a height in between left
+            // the ends on half pixels, and the bars wobbled as they moved
+            height: bars.snapped(Math.max(width, level * bars.barHeight))
+            y: (bars.height - height) / 2
             radius: width / 2
             antialiasing: true
             color: bars.tint

@@ -681,7 +681,10 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   click toggles the notification center; a small dot (colors.notificationDot) while some are new.
 - The music (NowPlayingMode, 2026-11-23): the base layer, nowPlaying last in island.priority: shown the
   whole time music plays, every alert covers it, then it comes back; paused, it stays nowPlaying.linger s.
-  nowPlaying.width x height (110 x 28 since 2026-11-30, Apple's compact), cover (a rounded square) at the left, bars at the right. Not while you're in the player (nowPlaying.hideWhenFocused,
+  nowPlaying.width x height (110 x 28 since 2026-11-30, Apple's compact), cover (a rounded square) at the left, bars at the right.
+  The bars: 6, like Apple's (2026-12-07; the user thought 3, Apple's highlights_dynamic_island render has 6
+  pills ~1.5 pt wide on a ~2.6 pt pitch, centred on a line): media.bars / nowPlaying.count 6, width 2, gap 1.5
+  (the row as wide as the old 4 x 3 + 2.5). Not while you're in the player (nowPlaying.hideWhenFocused,
   Sys.Media.mediaFocused): the MPRIS player's desktop entry / identity against niri's focused app id; for a
   browser (nowPlaying.browsers) the tab in front must be the playing one, judged from the window's title
   (= the active tab's): it holds the track's title, or a music site's name (nowPlaying.musicSites; Zen on
@@ -1102,7 +1105,10 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
 - Apple publishes no Dock numbers: the HIG has none, support.apple.com's Dock page ("Use the Dock on Mac")
   only behaviour: up to three recent apps, a separator, Remove by dragging out, Control-click menus
   (Options > Keep in Dock, Quit). defaults' magnification max is 128 (largesize); magnification is OFF by
-  default on macOS: ours is on (dock.magnification.enabled, 96 = 1.5x), the user asked for its animation.
+  default on macOS. Ours: on, 78 = 1.5x. It maps the pointer onto the resting dock like macOS (the hovered
+  icon never escapes it), so the icon you aim at slides the other way (~24 px per icon crossed). 2026-12-07
+  the user found that harder to click, turned it off by default, then back on at 1.25x (65), then back to
+  1.5x ("a bit small"). A sticky-icon variant was offered and not chosen.
 - Magnification: no published curve (only third-party clones: cosine falloffs over ~140 px). Ours: a raised
   cosine (1 + cos(pi d)) / 2 over dock.magnification.reach icons (3 = 141 px), zero slope at both ends; the
   growth left of the pointer goes left, the rest right, so the point under the pointer stays put (the

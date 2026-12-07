@@ -24,7 +24,8 @@ import "../widgets"
 //    land, and let go there it's pinned; files dropped on the Trash go to the trash
 //  - a running dot under each running app; a hop to say an app wants attention (a window marked urgent)
 //  - hidden: slides down off the screen over a fullscreen window (dock.hideInFullscreen) or always
-//    (dock.autohide); resting the pointer on the screen's bottom edge brings it back (dock.reveal.*)
+//    (dock.autohide; except on an empty workspace with dock.autohideShowsOnEmpty); resting the pointer
+//    on the screen's bottom edge brings it back (dock.reveal.*)
 Item {
     id: dock
 
@@ -49,8 +50,10 @@ Item {
     // the window's top in the screen (shell.qml): the launcher's drag comes in screen coordinates
     property real windowTop: 0
 
-    // ---- hiding: over a fullscreen window, or always (autohide); back from the bottom edge ----
-    readonly property bool autoHide: look.autohide || (look.hideInFullscreen && Sys.Niri.fullscreen)
+    // ---- hiding: over a fullscreen window, or always (autohide; shown on an empty workspace with
+    // dock.autohideShowsOnEmpty); back from the bottom edge ----
+    readonly property bool emptyWorkspace: look.autohide && look.autohideShowsOnEmpty && Sys.Niri.workspaces.some(w => w.active && !w.windows)
+    readonly property bool autoHide: (look.autohide && !(look.autohideShowsOnEmpty && emptyWorkspace)) || (look.hideInFullscreen && Sys.Niri.fullscreen)
     property bool edgeHovered: false
     property bool revealed: false
     readonly property bool hidden: autoHide && !revealed
@@ -72,7 +75,13 @@ Item {
                 hideTimer.restart();
         }
     }
-    onAutoHideChanged: _updateReveal()
+    // starting to hide while the pointer is on the dock (an app launched from it on an empty workspace):
+    // it stays until the pointer leaves, like a revealed dock
+    onAutoHideChanged: {
+        if (autoHide && (zoneHover.hovered || menu.open || dragKey !== ""))
+            revealed = true;
+        _updateReveal();
+    }
     onEdgeHoveredChanged: _updateReveal()
     Timer {
         id: showTimer

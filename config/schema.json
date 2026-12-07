@@ -1734,6 +1734,13 @@
               "default": false
             },
             {
+              "key": "dock.autohideShowsOnEmpty",
+              "label": "Show on empty workspaces",
+              "description": "With \"Hide automatically\" on, the dock stays up on a workspace with no windows (nothing to cover), and hides again once a window opens there.",
+              "type": "boolean",
+              "default": false
+            },
+            {
               "key": "dock.hideDuration",
               "label": "Hiding speed",
               "description": "How long the dock takes to slide down off the screen or back up.",

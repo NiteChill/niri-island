@@ -404,6 +404,7 @@
         // ],
         // "hideInFullscreen": true,
         // "autohide": false,
+        // "autohideShowsOnEmpty": false,
         // "hideDuration": 320,
         "reveal": {
             // "edge": 4,

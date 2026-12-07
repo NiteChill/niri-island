@@ -684,7 +684,12 @@ Each piece keeps the layout that suits it, but they all follow these rules.
   nowPlaying.width x height (110 x 28 since 2026-11-30, Apple's compact), cover (a rounded square) at the left, bars at the right.
   The bars: 6, like Apple's (2026-12-07; the user thought 3, Apple's highlights_dynamic_island render has 6
   pills ~1.5 pt wide on a ~2.6 pt pitch, centred on a line): media.bars / nowPlaying.count 6, width 2, gap 1.5
-  (the row as wide as the old 4 x 3 + 2.5). Not while you're in the player (nowPlaying.hideWhenFocused,
+  (the row as wide as the old 4 x 3 + 2.5). Every bar on whole device pixels (MediaBars: the pitch and width
+  in device pixels, halves rounding down, a height of the row's parity centred on its middle, and the whole
+  row shifted onto the window's pixel grid, gridDx / gridDy, read again as the bars move): at 1.25 the
+  half-pixel ends wobbled as they moved, and a row centred in its parent started half a pixel in. Checked in a
+  copy: 2 px bars, 2 px gaps, every bar symmetric round the same row. With cava the first bar (the deepest
+  band) mostly stays low: cava's levels, not the drawing. Not while you're in the player (nowPlaying.hideWhenFocused,
   Sys.Media.mediaFocused): the MPRIS player's desktop entry / identity against niri's focused app id; for a
   browser (nowPlaying.browsers) the tab in front must be the playing one, judged from the window's title
   (= the active tab's): it holds the track's title, or a music site's name (nowPlaying.musicSites; Zen on
@@ -1179,6 +1184,9 @@ expanded 408 x 84-160); Notebookcheck's review photos (the volume HUD, compact m
 - Hiding: dock.hideInFullscreen (Sys.Niri.fullscreen, which now also runs for the dock) or dock.autohide;
   slides down at full opacity (like the bar slides up); dock.reveal.edge px at the bottom bring it back
   after showDelay. autohide reserves nothing (exclusiveZone 0), like macOS.
+  dock.autohideShowsOnEmpty (2026-12-07, tried in the user's config and turned back off the same day; default off):
+  with autohide, the dock stays up while the active workspace has no windows (Sys.Niri.workspaces); a
+  window opening while the pointer is on the dock (launched from it) keeps it up until the pointer leaves.
 - Its window is separate from topBar (bottom anchored, its own blur regions: Frost / Glass are topBar's
   coordinates, so the dock doesn't use Frost). A press on the dock closes the bar's dropdowns
   (Activity.closeAll); a dropdown opening closes the dock's menu. Both are Overlay: the dock window
